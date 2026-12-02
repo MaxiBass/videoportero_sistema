@@ -370,7 +370,7 @@ def test_abrir_desde_aviso():
 
 
 def test_confirmar_abrir():
-    print("\n[CAMBIO] A quien pulsa ABRIR se le confirma cuando la puerta se mueve")
+    print("\n[CAMBIO] A quien pulsa ABRIR se le confirma cuando la puerta se abre")
     m = motor()
     m.procesar(Cara(t(0), "Ana", 0.99, "c1"))
     m.procesar(Abrir(t(5), "luis", tag="visita-20261003100000"))
@@ -384,12 +384,11 @@ def test_confirmar_abrir():
     comprobar(len(d) == 1 and d[0].destinatarios == ("ana",) and d[0].tag == "visita-20250101000000"
               and d[0].mensaje == "Has abierto la puerta (10:00)", f"sin visita, en el aviso que pulsó: {d}")
     comprobar(m.procesar(Puerta(t(30), False)) == [], "que luego se cierre sola no dice nada")
-    # ABRIR / CERRAR con la puerta abierta: la cierra
+    # Con la puerta abierta el sensor no dice qué hace el botón (la puerta se
+    # cierra sola, y pulsar con ella en marcha invierte el sentido): nada.
     m = motor(puerta_abierta=True)
     m.procesar(Abrir(t(0), "ana", tag="visita-20250101000000"))
-    d = m.procesar(Puerta(t(20), False))
-    comprobar(len(d) == 1 and d[0].mensaje == "Has cerrado la puerta (10:00)" and d[0].boton == "ABRE LA PUERTA",
-              f"si la cierra, también: {d}")
+    comprobar(m.procesar(Puerta(t(20), False)) == [], "que se cierre tras pulsar con la puerta abierta no dice nada")
     # No se mueve, o tarda más de 60 s: nada
     m = motor()
     m.procesar(Abrir(t(0), "ana", tag="x"))

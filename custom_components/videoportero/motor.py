@@ -20,8 +20,8 @@ compararlas. Cambios deliberados respecto a ella (DECISIONES §4):
   una cara o una matrícula no empiezan visita, como con la puerta abierta.
 - En el minuto siguiente a que alguien conteste, no empiezan visita una cara,
   una matrícula desconocida ni la misma matrícula: siguen delante.
-- A quien pulsa ABRIR se le cambia el aviso cuando la puerta se abre (o se
-  cierra): «Has abierto la puerta».
+- A quien pulsa ABRIR se le cambia el aviso cuando la puerta se abre: «Has
+  abierto la puerta».
 
 También contesta al aviso de matrícula nueva («Escribir nombre» o «Ignorar»),
 que antes hacían dos automatizaciones aparte (DECISIONES §15).
@@ -37,7 +37,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Any, Union
 
-from .mensajes import BOTON_ABRIR, BOTON_ABRIR_CERRAR, boton, confirmacion, matricula_ignorada, mensaje
+from .mensajes import BOTON_ABRIR_CERRAR, boton, confirmacion, matricula_ignorada, mensaje
 
 # Tipos de dispositivo (DECISIONES §5)
 MOVIL = "movil"
@@ -406,23 +406,22 @@ class Motor:
             # Solo abrirse cuenta, y solo de cerrada a abierta (el disparador
             # de la automatización es off → on).
             se_abre = self.puerta_abierta is False and ev.abierta is True
-            se_cierra = self.puerta_abierta is True and ev.abierta is False
             self.puerta_abierta = ev.abierta
             if ev.abierta is not None:
                 if self.puerta_conocida is not None and ev.abierta != self.puerta_conocida:
                     self.puerta_cambio = ev.hora
                 self.puerta_conocida = ev.abierta
             self.abriendo_hasta = None  # el sensor ya dice cómo está
-            if se_abre or se_cierra:
+            if se_abre:
                 abrir = self._ultimo_abrir
                 self._ultimo_abrir = None
                 if abrir is not None and ev.hora - abrir.hora > self.ajustes.ventana_abrir:
                     abrir = None
-                v = self.visita if se_abre else None
+                v = self.visita
                 if v is not None:
                     self._paso(Atendido(ev.hora, abrir.quien if abrir else None, POR_PUERTA), salida)
                 if abrir is not None:
-                    self._confirmar(abrir, ev.hora, v, se_abre, salida)
+                    self._confirmar(abrir, ev.hora, v, salida)
         elif isinstance(ev, Abrir):
             self._ultimo_abrir = ev
             if ev.ejecutar:
@@ -615,10 +614,14 @@ class Motor:
             salida.append(RetirarAviso(v.tag, (contesta.id,)))
             v.retirados.add(contesta.id)
 
-    def _confirmar(self, abrir: Abrir, hora: datetime, v: Visita | None, abierta: bool, salida: list[Decision]) -> None:
+    def _confirmar(self, abrir: Abrir, hora: datetime, v: Visita | None, salida: list[Decision]) -> None:
         """A quien pulsó ABRIR se le cambia el aviso cuando el sensor dice
-        que la puerta se ha abierto (o cerrado): si no cambia, no se movió.
-        `v`: la visita que esa apertura acaba de terminar, si la había."""
+        que la puerta se ha abierto: si no cambia, no se abrió. `v`: la
+        visita que esa apertura acaba de terminar, si la había.
+
+        Solo de cerrada a abierta. La puerta se cierra sola, y el botón, con
+        la puerta en marcha, invierte el sentido: el sensor no distingue
+        eso, así que que se cierre no se confirma (DECISIONES §4, cambio 6)."""
         quien = self.dispositivos.get(abrir.quien) if abrir.quien else None
         if not abrir.ejecutar or quien is None or not quien.recibe_avisos:
             return
@@ -628,10 +631,10 @@ class Motor:
             Avisar(
                 tag=tag,
                 destinatarios=(quien.id,),
-                mensaje=confirmacion(v, hora, abierta),
+                mensaje=confirmacion(v, hora),
                 imagen=(v.imagen if v is not None else "") or self.ajustes.imagen_camara,
                 suena=False,
-                boton=BOTON_ABRIR_CERRAR if abierta else BOTON_ABRIR,
+                boton=BOTON_ABRIR_CERRAR,
                 cierre=True,
             )
         )

@@ -4,7 +4,7 @@ Qué tiene que estar instalado y activado en Home Assistant y en la app de HA
 (Companion) para que la integración funcione, y qué deja de funcionar si
 falta algo. Consúltalo al añadir un dispositivo o antes de desinstalar algo.
 
-Estado: versión 0.5.0 (la integración manda; contesta al aviso de matrícula nueva; confirma el botón ABRIR a quien lo pulsa). Este documento se actualiza con
+Estado: versión 0.5.0 (la integración manda; contesta al aviso de matrícula nueva; confirma a quien pulsa ABRIR que la puerta se ha abierto). Este documento se actualiza con
 cada cambio de lo que se necesita.
 
 ## Home Assistant

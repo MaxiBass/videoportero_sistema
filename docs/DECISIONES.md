@@ -157,8 +157,13 @@ el tercero el 15/10/2026, el cuarto el 18/10/2026 y los dos últimos el
    puerta dice que se ha abierto en los 60 s siguientes, el aviso de ese
    móvil cambia, sin sonar, a «Has abierto la puerta» (con «a Ana» o «al
    coche de…» si la visita lo sabía) y el botón pasa a «ABRIR / CERRAR». Si
-   el botón la cerró (estaba abierta), «Has cerrado la puerta». Si el aviso no
-   cambia, la puerta no se ha movido. Vale también sin visita (el botón no
+   el aviso no cambia, la puerta no se ha abierto. Solo se confirma pasar de
+   cerrada a abierta: la puerta es una corredera que se cierra sola al cabo
+   de un tiempo, y el botón, con la puerta en marcha, invierte el sentido
+   (la cierra si se estaba abriendo y la vuelve a abrir si se estaba
+   cerrando). El sensor solo dice abierta o cerrada, así que pulsar con la
+   puerta abierta no se puede confirmar: que luego se cierre puede ser el
+   botón o el cierre automático. Vale también sin visita (el botón no
    caduca): se cambia el aviso que se pulsó, por su etiqueta; iOS y macOS no
    la devuelven, y ahí se usa la de la visita en curso o la última. Solo si
    se sabe quién pulsó y es un móvil dado de alta.
