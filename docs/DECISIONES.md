@@ -53,7 +53,7 @@ Así se puede comparar el motor con la automatización real sobre los mismos
 eventos (§8), y la parte de HA queda fina: suscribirse, llamar al motor y
 hacer las llamadas.
 
-## 4. Mismas reglas, y cuatro cambios aprobados
+## 4. Mismas reglas, y seis cambios aprobados
 
 Las reglas se portan una a una y los campos de `Visita` se llaman como las
 variables de la automatización. Resumen:
@@ -103,14 +103,14 @@ variables de la automatización. Resumen:
   sensor de visibilidad junto al de ruta de BrowserMod de cada móvil.
 
 Cambios aprobados por Maxi, y los únicos (los dos primeros el 03/10/2026,
-el tercero el 15/10/2026 y el cuarto el 18/10/2026, ya con la integración
-mandando):
+el tercero el 15/10/2026, el cuarto el 18/10/2026 y los dos últimos el
+03/12/2026, ya con la integración mandando):
 
 1. **Decir quién**: «Ana ha abierto la puerta» en vez de «Alguien ha abierto
    la puerta», y lo mismo al atender. Si el aparato no tiene dueño: «Han
    atendido desde Tablet salón». Si no se sabe, «Alguien», como antes.
 2. **Quien pulsa ABRIR no recibe el aviso de cierre**, igual que ya pasaba con
-   quien contestaba.
+   quien contestaba. Desde la v0.5.0 recibe su confirmación (cambio 6).
 3. **A quien contesta se le retira el aviso de la visita** (abrir la app de
    HA, entrar en la vista de llamada o hablar): ya tiene HA delante y el aviso
    se quedaba en su móvil. A quien abre con ABRIR se le deja, por si quiere
@@ -135,6 +135,33 @@ mandando):
    porque cambia cuando la puerta ya se mueve, y la cara llegó antes incluso
    de que el motor arrancara. En la automatización no pasaba porque, con
    `mode: single`, lo que llegaba mientras terminaba la visita se perdía.
+
+5. **Tras contestar, quien sigue delante no empieza otra visita** (v0.5.0).
+   La visita termina en cuanto alguien contesta (abre la app de HA, entra en
+   la vista de llamada o habla), pero la persona o el coche siguen delante de
+   la cámara, y la siguiente cara o lectura de matrícula empezaba otra: otra
+   vez el aviso con sonido y el ding-dong. Desde el 19/10 pasó en 6 de 38
+   visitas (el 17/11, cuatro visitas en dos minutos: una cara y tres veces la
+   misma matrícula desconocida). Durante el minuto siguiente a contestar no
+   empiezan visita una cara, una matrícula desconocida ni la matrícula de la
+   visita contestada. El timbre sí, siempre, y un coche conocido distinto
+   también, para que la apertura automática no se pierda. Lo que se pierde:
+   una matrícula desconocida leída en ese minuto no pide el nombre hasta que
+   se vuelva a leer pasado el minuto, y otra persona que llegue en ese minuto
+   sin llamar al timbre no avisa. Abrir la puerta no es contestar: ahí sigue
+   mandando la pausa de las caras tras cerrarse (§12). En octubre se descartó
+   una pausa de 3 minutos tras cualquier visita atendida (§12), cuando solo
+   había pasado una vez.
+6. **A quien pulsa ABRIR se le confirma en su aviso** (v0.5.0). Al pulsar el
+   botón no se sabía si la puerta se había abierto. Cuando el sensor de la
+   puerta dice que se ha abierto en los 60 s siguientes, el aviso de ese
+   móvil cambia, sin sonar, a «Has abierto la puerta» (con «a Ana» o «al
+   coche de…» si la visita lo sabía) y el botón pasa a «ABRIR / CERRAR». Si
+   el botón la cerró (estaba abierta), «Has cerrado la puerta». Si el aviso no
+   cambia, la puerta no se ha movido. Vale también sin visita (el botón no
+   caduca): se cambia el aviso que se pulsó, por su etiqueta; iOS y macOS no
+   la devuelven, y ahí se usa la de la visita en curso o la última. Solo si
+   se sabe quién pulsó y es un móvil dado de alta.
 
 Saber quién pulsó ABRIR es posible porque el evento del botón trae el
 `device_id` de la app y el usuario en el contexto (comprobado con los eventos

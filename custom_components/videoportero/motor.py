@@ -18,6 +18,10 @@ compararlas. Cambios deliberados respecto a ella (DECISIONES §4):
   abrió con ABRIR y contesta en los 3 minutos siguientes, también.
 - Con la puerta abriéndose (se ha mandado abrir y el sensor aún no lo dice),
   una cara o una matrícula no empiezan visita, como con la puerta abierta.
+- En el minuto siguiente a que alguien conteste, no empiezan visita una cara,
+  una matrícula desconocida ni la misma matrícula: siguen delante.
+- A quien pulsa ABRIR se le cambia el aviso cuando la puerta se abre (o se
+  cierra): «Has abierto la puerta».
 
 También contesta al aviso de matrícula nueva («Escribir nombre» o «Ignorar»),
 que antes hacían dos automatizaciones aparte (DECISIONES §15).
@@ -33,7 +37,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Any, Union
 
-from .mensajes import boton, matricula_ignorada, mensaje
+from .mensajes import BOTON_ABRIR, BOTON_ABRIR_CERRAR, boton, confirmacion, matricula_ignorada, mensaje
 
 # Tipos de dispositivo (DECISIONES §5)
 MOVIL = "movil"
@@ -101,6 +105,11 @@ class Ajustes:
     # cambia, o como mucho este tiempo si no llega a abrirse (cambio aprobado
     # 4, DECISIONES §4). Cero lo desactiva.
     abriendo: timedelta = timedelta(seconds=10)
+    # Tras contestar alguien (app, panel o audio) la visita termina, pero la
+    # persona o el coche siguen delante: durante este tiempo no empiezan otra
+    # una cara, una matrícula desconocida ni la misma matrícula (cambio
+    # aprobado 5, DECISIONES §4). Cero lo desactiva.
+    pausa_contestar: timedelta = timedelta(seconds=60)
     imagen_camara: str = "/api/camera_proxy/camera.videoportero"
     imagen_frigate: str = "/api/frigate/notifications/{}/snapshot.jpg"
 
@@ -371,6 +380,10 @@ class Motor:
         # La última visita terminada: quien conteste poco después aún tiene
         # su aviso (por ejemplo, abrió con ABRIR y luego contesta).
         self._anterior: Visita | None = None
+        # Cuándo contestó alguien por última vez y la matrícula de esa visita
+        # (ver Ajustes.pausa_contestar)
+        self.contestado: datetime | None = None
+        self._contestada_matricula = ""
 
     def cambiar_dispositivos(self, dispositivos: Iterable[Dispositivo]) -> None:
         """Se puede llamar en cualquier momento, también con una visita en curso."""
@@ -393,19 +406,23 @@ class Motor:
             # Solo abrirse cuenta, y solo de cerrada a abierta (el disparador
             # de la automatización es off → on).
             se_abre = self.puerta_abierta is False and ev.abierta is True
+            se_cierra = self.puerta_abierta is True and ev.abierta is False
             self.puerta_abierta = ev.abierta
             if ev.abierta is not None:
                 if self.puerta_conocida is not None and ev.abierta != self.puerta_conocida:
                     self.puerta_cambio = ev.hora
                 self.puerta_conocida = ev.abierta
             self.abriendo_hasta = None  # el sensor ya dice cómo está
-            if se_abre and self.visita is not None:
-                quien = None
+            if se_abre or se_cierra:
                 abrir = self._ultimo_abrir
-                if abrir is not None and ev.hora - abrir.hora <= self.ajustes.ventana_abrir:
-                    quien = abrir.quien
                 self._ultimo_abrir = None
-                self._paso(Atendido(ev.hora, quien, POR_PUERTA), salida)
+                if abrir is not None and ev.hora - abrir.hora > self.ajustes.ventana_abrir:
+                    abrir = None
+                v = self.visita if se_abre else None
+                if v is not None:
+                    self._paso(Atendido(ev.hora, abrir.quien if abrir else None, POR_PUERTA), salida)
+                if abrir is not None:
+                    self._confirmar(abrir, ev.hora, v, se_abre, salida)
         elif isinstance(ev, Abrir):
             self._ultimo_abrir = ev
             if ev.ejecutar:
@@ -456,8 +473,20 @@ class Motor:
         # y una cara de la misma persona empezaba otra visita (18/10, 13:16).
         if self.abriendo_hasta is not None and ev.hora < self.abriendo_hasta:
             return False
+        # Alguien acaba de contestar: quien estaba delante sigue ahí.
+        contestado = (
+            self.contestado is not None
+            and ev.hora - self.contestado < self.ajustes.pausa_contestar
+        )
         if isinstance(ev, Matricula):
+            if contestado and (
+                ev.datos.get("tipo") == "desconocida"
+                or str(ev.datos.get("matricula") or "") == self._contestada_matricula
+            ):
+                return False
             return ev.datos.get("avisar") == True  # noqa: E712  como el filtro event_data del disparador
+        if contestado:
+            return False
         # Una cara de un objeto que Frigate aún no cuenta como persona puede
         # ser una detección falsa (04/10, 18:31): no empieza visita.
         if not ev.confirmada:
@@ -521,6 +550,9 @@ class Motor:
             # siguientes a que termine la visita (cambio aprobado 3,
             # DECISIONES §4).
             self._retirar_al_contestar(v, ev, salida)
+            if ev.como in CONTESTAR:
+                self.contestado = ev.hora
+                self._contestada_matricula = v.ultima_matricula
             v.atendida = True
             v.abierto_boton = ev.como == POR_PUERTA
             v.dispositivo_atendio = ev.quien
@@ -582,6 +614,27 @@ class Motor:
         ):
             salida.append(RetirarAviso(v.tag, (contesta.id,)))
             v.retirados.add(contesta.id)
+
+    def _confirmar(self, abrir: Abrir, hora: datetime, v: Visita | None, abierta: bool, salida: list[Decision]) -> None:
+        """A quien pulsó ABRIR se le cambia el aviso cuando el sensor dice
+        que la puerta se ha abierto (o cerrado): si no cambia, no se movió.
+        `v`: la visita que esa apertura acaba de terminar, si la había."""
+        quien = self.dispositivos.get(abrir.quien) if abrir.quien else None
+        if not abrir.ejecutar or quien is None or not quien.recibe_avisos:
+            return
+        # El aviso que pulsó; iOS y macOS no devuelven la etiqueta.
+        tag = abrir.tag or (v or self.visita or self._anterior or Visita("visita-puerta", hora, "", "")).tag
+        salida.append(
+            Avisar(
+                tag=tag,
+                destinatarios=(quien.id,),
+                mensaje=confirmacion(v, hora, abierta),
+                imagen=(v.imagen if v is not None else "") or self.ajustes.imagen_camara,
+                suena=False,
+                boton=BOTON_ABRIR_CERRAR if abierta else BOTON_ABRIR,
+                cierre=True,
+            )
+        )
 
     def _foto(self, frigate_id: Any) -> str:
         # La plantilla de la automatización escribe el id tal cual, falte o no.

@@ -338,9 +338,13 @@ def test_abrir_desde_aviso():
     m.procesar(Timbre(t(0)))
     d = m.procesar(Abrir(t(10), "ana", tag="visita-20261003100000"))
     comprobar(d == [AbrirPuerta(automatica=False, quien="ana")], "abre")
-    a = aviso(m.procesar(Puerta(t(14), True)))
+    a, c = de(Avisar, m.procesar(Puerta(t(14), True)))
     comprobar(a.mensaje == "Ana ha abierto la puerta (10:00)", f"[CAMBIO] dice quién: {a.mensaje}")
     comprobar(a.destinatarios == ("luis", "tableta"), f"[CAMBIO] a quien pulsó no le llega el cierre: {a.destinatarios}")
+    comprobar(c.destinatarios == ("ana",) and c.mensaje == "Has abierto la puerta (10:00)",
+              f"[CAMBIO] a quien pulsó se le confirma que se ha abierto: {c.mensaje}")
+    comprobar(c.tag == "visita-20261003100000" and not c.suena and c.boton == "ABRIR / CERRAR" and c.imagen == "/camara",
+              "en su mismo aviso, sin sonar y con ABRIR / CERRAR")
     m = motor()
     m.procesar(Timbre(t(0)))
     m.procesar(Abrir(t(10), "ana"))
@@ -350,12 +354,12 @@ def test_abrir_desde_aviso():
     m = motor()
     m.procesar(Abrir(t(0), "ana"))
     m.procesar(Timbre(t(30)))
-    a = aviso(m.procesar(Puerta(t(40), True)))
+    a = de(Avisar, m.procesar(Puerta(t(40), True)))[0]
     comprobar(a.mensaje.startswith("Ana ha abierto"), "pulsado justo antes de empezar la visita, también")
     m = motor()
     m.procesar(Timbre(t(0)))
     m.procesar(Abrir(t(5), "tableta"))
-    a = aviso(m.procesar(Puerta(t(8), True)))
+    a = de(Avisar, m.procesar(Puerta(t(8), True)))[0]
     comprobar(a.mensaje == "Han abierto la puerta desde Tableta (10:00)", a.mensaje)
     comprobar(Motor(TODOS, AJUSTES).procesar(Abrir(t(0), None, tag="visita-20250101000000"))
               == [AbrirPuerta(automatica=False, quien=None)], "un aviso antiguo, sin visita, abre igual (no caduca)")
@@ -363,6 +367,79 @@ def test_abrir_desde_aviso():
     m.procesar(Timbre(t(0)))
     comprobar(m.procesar(Abrir(t(5), "luis", ejecutar=False)) == [], "el botón del panel no vuelve a abrir")
     comprobar(aviso(m.procesar(Puerta(t(7), True))).mensaje.startswith("Luis ha abierto"), "pero se sabe quién fue")
+
+
+def test_confirmar_abrir():
+    print("\n[CAMBIO] A quien pulsa ABRIR se le confirma cuando la puerta se mueve")
+    m = motor()
+    m.procesar(Cara(t(0), "Ana", 0.99, "c1"))
+    m.procesar(Abrir(t(5), "luis", tag="visita-20261003100000"))
+    c = de(Avisar, m.procesar(Puerta(t(6), True)))[1]
+    comprobar(c.mensaje == "Has abierto la puerta a Ana (10:00)" and c.imagen.endswith("c1/snapshot.jpg"),
+              f"con el nombre y la foto de la visita: {c.mensaje}")
+    # Sin visita: el botón de un aviso antiguo
+    m = motor()
+    m.procesar(Abrir(t(0), "ana", tag="visita-20250101000000"))
+    d = m.procesar(Puerta(t(1), True))
+    comprobar(len(d) == 1 and d[0].destinatarios == ("ana",) and d[0].tag == "visita-20250101000000"
+              and d[0].mensaje == "Has abierto la puerta (10:00)", f"sin visita, en el aviso que pulsó: {d}")
+    comprobar(m.procesar(Puerta(t(30), False)) == [], "que luego se cierre sola no dice nada")
+    # ABRIR / CERRAR con la puerta abierta: la cierra
+    m = motor(puerta_abierta=True)
+    m.procesar(Abrir(t(0), "ana", tag="visita-20250101000000"))
+    d = m.procesar(Puerta(t(20), False))
+    comprobar(len(d) == 1 and d[0].mensaje == "Has cerrado la puerta (10:00)" and d[0].boton == "ABRE LA PUERTA",
+              f"si la cierra, también: {d}")
+    # No se mueve, o tarda más de 60 s: nada
+    m = motor()
+    m.procesar(Abrir(t(0), "ana", tag="x"))
+    comprobar(m.procesar(Puerta(t(61), True)) == [], "más de 60 s después no se le atribuye")
+    # Quién no se sabe, o es del hogar, o lo abrió el panel: nada
+    for quien, ejecutar in ((None, True), ("salon", True), ("ana", False)):
+        m = motor()
+        m.procesar(Abrir(t(0), quien, ejecutar=ejecutar, tag="x"))
+        comprobar(m.procesar(Puerta(t(1), True)) == [], f"sin confirmación para {quien}, ejecutar={ejecutar}")
+    # Sin etiqueta (iOS): la de la visita
+    m = motor()
+    m.procesar(Timbre(t(0)))
+    m.procesar(Abrir(t(5), "ana"))
+    comprobar(de(Avisar, m.procesar(Puerta(t(6), True)))[1].tag == "visita-20261003100000", "sin etiqueta, la de la visita")
+
+
+def test_pausa_tras_contestar():
+    print("\n[CAMBIO] Tras contestar, quien sigue delante no empieza otra visita")
+    m = motor()
+    m.procesar(Cara(t(0), "", 0.1, "c1"))
+    m.procesar(Atendido(t(10), "ana", POR_APP))
+    comprobar(m.procesar(Cara(t(12), "", 0.1, "c2")) == [], "una cara 2 s después no empieza visita")
+    comprobar(m.procesar(Matricula(t(15), placa("desconocida", "9999ZZZ"))) == [], "ni una matrícula desconocida")
+    d = m.procesar(Matricula(t(20), placa(matricula="2222CCC", abrir=True)))
+    comprobar(bool(de(EmpiezaVisita, d)), "un coche conocido sí")
+    m = motor()
+    m.procesar(Cara(t(0), "", 0.1, "c1"))
+    m.procesar(Atendido(t(10), "salon", POR_PANEL))
+    comprobar(bool(de(EmpiezaVisita, m.procesar(Timbre(t(12))))), "el timbre siempre empieza")
+    m = motor()
+    m.procesar(Cara(t(0), "", 0.1, "c1"))
+    m.procesar(Atendido(t(10), "ana", POR_APP))
+    comprobar(bool(de(EmpiezaVisita, m.procesar(Cara(t(70), "", 0.1, "c3")))), "pasado el minuto, la cara vuelve a empezar")
+    # La misma matrícula conocida que se acaba de atender
+    m = motor()
+    m.procesar(Matricula(t(0), placa()))
+    m.procesar(Atendido(t(5), "ana", POR_APP))
+    comprobar(m.procesar(Matricula(t(40), placa())) == [], "la misma matrícula no empieza otra")
+    comprobar(bool(de(EmpiezaVisita, m.procesar(Matricula(t(66), placa())))), "pasado el minuto, sí")
+    # Abrir la puerta no es contestar: manda la pausa de la puerta, como antes
+    m = motor()
+    m.procesar(Matricula(t(0), placa()))
+    m.procesar(Puerta(t(5), True))
+    m.procesar(Puerta(t(20), False))
+    comprobar(bool(de(EmpiezaVisita, m.procesar(Matricula(t(30), placa("desconocida", "9999ZZZ"))))),
+              "tras abrir (no contestar), las matrículas siguen como antes")
+    m = Motor(TODOS, Ajustes(imagen_camara="/camara", pausa_contestar=timedelta(0)))
+    m.procesar(Cara(t(0), "", 0.1, "c1"))
+    m.procesar(Atendido(t(10), "ana", POR_APP))
+    comprobar(bool(de(EmpiezaVisita, m.procesar(Cara(t(12), "", 0.1, "c2")))), "con la pausa a cero, como antes")
 
 
 def test_puerta_cerrandose_no_cuenta():
@@ -698,7 +775,7 @@ def test_conversacion_08_10():
 
     paso(Cara(t(0), "", 0.0, "a"))  # 12:37:27
     paso(Atendido(t(8), "ana", POR_APP))  # abre HA
-    paso(Cara(t(15), "", 0.0, "b"))  # 12:37:42: ni habla ni ha abierto: visita nueva
+    paso(Cara(t(15), "", 0.0, "b"))  # 12:37:42: acaba de abrir HA: ya no empieza visita [CAMBIO 5]
     paso(Timbre(t(17)))
     paso(Audio(t(22), True))
     paso(Atendido(t(22), "ana", POR_AUDIO))  # pulsa hablar
@@ -708,8 +785,8 @@ def test_conversacion_08_10():
     paso(Audio(t(79), False))  # cuelga
     paso(Puerta(t(93), False))
     paso(Cara(t(120), "", 0.0, "b"))  # sigue delante, 27 s tras cerrarse la puerta
-    comprobar([round((h - T0).total_seconds()) for h in inicios] == [0, 15],
-              f"solo la primera y la de las 12:37:42 (inicios: {[str(h.time()) for h in inicios]})")
+    comprobar([round((h - T0).total_seconds()) for h in inicios] == [0, 17],
+              f"solo la primera y la del timbre de las 12:37:44 (inicios: {[str(h.time()) for h in inicios]})")
     comprobar(all(silencios), "y ninguna corta el audio: las dos empiezan sin nadie hablando")
 
 

@@ -347,6 +347,7 @@ async def recorrido(directorio: Path) -> None:
         comprobar(sistema.motor.visita is None, "recién colgado, una cara tampoco")
         sistema.motor.audio_cambio -= _td(seconds=61)
         sistema.motor.puerta_cambio = None
+        sistema.motor.contestado = None  # ni acaba de contestar nadie (pausa_contestar)
         cara("c3")
         comprobar(sistema.motor.visita is not None, "al minuto de colgar, sí")
         sistema.motor.procesar(Tick(sistema.motor.visita.ultimo_evento + _td(minutes=4)))
@@ -419,6 +420,9 @@ async def recorrido(directorio: Path) -> None:
         comprobar(hass.states.get("sensor.videoportero_visita").state == "atendida"
                   and not any(d.get("message") == "clear_notification" for _, _, d in llamadas_hechas),
                   "Luis abre con ABRIR: termina la visita y el aviso se le queda")
+        comprobar(any(s == "mobile_app_movil_de_luis" and str(d.get("message", "")).startswith("Has abierto la puerta")
+                      and d["data"]["tag"] == "x" and d["data"]["alert_once"] is True for _, s, d in llamadas_hechas),
+                  "y en su aviso pone que ha abierto la puerta, sin sonar")
         llamadas_hechas.clear()
         hass.states.async_set(sensor_luis, APP_HA)
         await hass.async_block_till_done()

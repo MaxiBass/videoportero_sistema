@@ -71,6 +71,19 @@ def mensaje(v: Visita, hora: datetime, quien: Dispositivo | None) -> str:
     return ""
 
 
+def confirmacion(v: Visita | None, hora: datetime, abierta: bool) -> str:
+    """Para quien pulsó ABRIR, cuando la puerta se abre o se cierra. `v`: la
+    visita que esa apertura termina, si la había."""
+    h = hora.strftime("%H:%M")
+    if not abierta:
+        return f"Has cerrado la puerta ({h})"
+    if v is not None and v.persona:
+        return f"Has abierto la puerta a {v.persona} ({h})"
+    if v is not None and v.coche:
+        return f"Has abierto la puerta al coche de {v.coche} ({h})"
+    return f"Has abierto la puerta ({h})"
+
+
 def matricula_guardada(matricula: str, nombre: str) -> tuple[str, str]:
     return "✅ Matrícula guardada", f"{matricula} → {nombre}"
 
