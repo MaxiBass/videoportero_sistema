@@ -261,6 +261,54 @@ def test_matricula_desconocida():
     comprobar(not de(RetirarAviso, d) and len(de(PedirNombre, d)) == 1, "otro coche no retira la petición anterior")
 
 
+def test_nombre_con_puerta_abierta():
+    print("\nMatrícula desconocida con la puerta ya abierta (cambio 7)")
+    desconocida = lambda mat="2222CCC", fid="f9": placa(tipo="desconocida", matricula=mat, nombre="", frigate_id=fid)  # noqa: E731
+    m = motor(puerta_abierta=True)
+    d = m.procesar(Matricula(t(0), desconocida()))
+    p = de(PedirNombre, d)
+    comprobar(m.visita is None and not de(EmpiezaVisita, d) and aviso(d) is None, "no empieza visita ni avisa")
+    comprobar(len(p) == 1 and p[0].silenciosa and p[0].tag == "lpr-2222CCC" and p[0].destinatarios == ("ana",)
+              and p[0].imagen.endswith("/f9/snapshot.jpg"), f"pero pregunta el nombre, sin sonido: {p}")
+    d = m.procesar(Matricula(t(40), desconocida(fid="f10")))
+    comprobar(not de(PedirNombre, d), "la misma matrícula no se vuelve a preguntar enseguida")
+    d = m.procesar(Matricula(t(50), desconocida(mat="3333DDD", fid="f11")))
+    comprobar(len(de(PedirNombre, d)) == 1, "otra matrícula sí")
+    d = m.procesar(Matricula(t(700), desconocida(fid="f12")))
+    comprobar(len(de(PedirNombre, d)) == 1, "pasados 10 minutos, la primera se vuelve a preguntar")
+    d = m.procesar(Matricula(t(1400), placa(matricula="1111BBB")))
+    comprobar(d == [], "una conocida con la puerta abierta sigue sin hacer nada")
+    d = m.procesar(Matricula(t(1410), placa(tipo="ignorada", matricula="4444FFF", nombre="", avisar=False)))
+    comprobar(d == [], "y una ignorada tampoco")
+    # Puerta no disponible: tampoco empieza visita, y se pregunta igual
+    m = motor(puerta_abierta=None)
+    comprobar(len(de(PedirNombre, m.procesar(Matricula(t(0), desconocida())))) == 1, "con la puerta no disponible, también")
+    # Ya se preguntó dentro de una visita: al abrir la puerta no se repite
+    m = motor()
+    m.procesar(Matricula(t(0), desconocida()))
+    m.procesar(Atendido(t(5), "ana", POR_APP))
+    m.procesar(Puerta(t(20), True))
+    d = m.procesar(Matricula(t(80), desconocida(fid="f10")))
+    comprobar(m.visita is None and not de(PedirNombre, d), "preguntada en la visita, no se repite al pasar con la puerta abierta")
+    # Puerta cerrada y recién contestado: sigue como antes, sin pregunta
+    m = motor()
+    m.procesar(Timbre(t(0)))
+    m.procesar(Atendido(t(5), "ana", POR_APP))
+    d = m.procesar(Matricula(t(20), desconocida()))
+    comprobar(d == [], "con la puerta cerrada, la pausa tras contestar no cambia")
+    # Desactivado
+    m = Motor(TODOS, Ajustes(imagen_camara="/camara", repetir_nombre=timedelta(0)), puerta_abierta=True)
+    comprobar(m.procesar(Matricula(t(0), desconocida())) == [], "con repetir_nombre a cero no se pregunta sin visita")
+    # La llamada: otro canal, sin sonido
+    normal = llamadas(PedirNombre("lpr-2222CCC", "2222CCC", "/img", ("ana",)), SALIDAS)[0].datos["data"]
+    muda = llamadas(PedirNombre("lpr-2222CCC", "2222CCC", "/img", ("ana",), silenciosa=True), SALIDAS)[0].datos["data"]
+    comprobar(normal["channel"] == "Matrícula" and normal["importance"] == "high" and "push" not in normal,
+              "la pregunta de la visita va como siempre")
+    comprobar(muda["channel"] == "Matrícula sin sonido" and muda["importance"] == "low" and muda["push"] == {"sound": "none"}
+              and muda["actions"] == normal["actions"] and muda["tag"] == normal["tag"],
+              "la de sin visita, por un canal sin sonido y con los mismos botones")
+
+
 # ── Caras ────────────────────────────────────────────────────────────
 
 

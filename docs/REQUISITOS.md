@@ -137,3 +137,12 @@ en curso, la visita no se recupera: queda en el historial como
 - `sensor.videoportero_visita`: la visita en curso o la última;
   `llamadas_fallidas` debe quedarse en 0.
 - Ajustes → Sistema → Registros, filtrando por `videoportero`.
+
+
+## Canal «Matrícula sin sonido» (v0.5.1)
+
+No hay que crear nada: la app de HA de Android crea el canal con el primer
+aviso que lo usa (la pregunta del nombre de una matrícula desconocida que
+llega con la puerta ya abierta), con importancia baja: aparece en la lista de
+notificaciones sin sonar ni saltar en pantalla. Si se quiere que suene, se
+cambia en los ajustes de notificaciones de la app, canal a canal.

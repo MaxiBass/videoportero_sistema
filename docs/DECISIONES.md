@@ -53,7 +53,7 @@ Así se puede comparar el motor con la automatización real sobre los mismos
 eventos (§8), y la parte de HA queda fina: suscribirse, llamar al motor y
 hacer las llamadas.
 
-## 4. Mismas reglas, y seis cambios aprobados
+## 4. Mismas reglas, y siete cambios aprobados
 
 Las reglas se portan una a una y los campos de `Visita` se llaman como las
 variables de la automatización. Resumen:
@@ -167,6 +167,21 @@ el tercero el 15/10/2026, el cuarto el 18/10/2026 y los dos últimos el
    caduca): se cambia el aviso que se pulsó, por su etiqueta; iOS y macOS no
    la devuelven, y ahí se usa la de la visita en curso o la última. Solo si
    se sabe quién pulsó y es un móvil dado de alta.
+7. **Una matrícula desconocida pide el nombre aunque la puerta ya esté
+   abierta** (v0.5.1; pedido por Maxi el 03/12/2026). Con la puerta abierta
+   solo el timbre empieza visita, y eso se llevaba por delante también la
+   pregunta del nombre: de 16 matrículas desconocidas distintas leídas entre
+   octubre y noviembre, solo 7 llegaron a preguntarse; las demás pasaron
+   cuando alguien ya había abierto. Ahora, sin visita y con la puerta abierta,
+   abriéndose o no disponible, una desconocida manda solo la pregunta del
+   nombre, a quien la tiene activada: sin aviso de visita, sin ding-dong y
+   sin sonido. Va por un canal aparte de Android («Matrícula sin sonido», de
+   importancia baja), porque el sonido lo decide el canal y «Matrícula» ya
+   existe con sonido; en iOS y macOS, con `sound: none`. La misma matrícula
+   no se vuelve a preguntar en 10 minutos (cuenta también la pregunta hecha
+   dentro de una visita), para que el coche que entra tras abrirle no repita
+   la que ya se contestó o se ignoró. Con la puerta cerrada no cambia nada:
+   la pausa tras contestar (cambio 5) sigue sin preguntar.
 
 Saber quién pulsó ABRIR es posible porque el evento del botón trae el
 `device_id` de la app y el usuario en el contexto (comprobado con los eventos

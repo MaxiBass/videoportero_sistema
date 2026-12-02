@@ -128,6 +128,13 @@ def llamadas(decision: Decision, s: Salidas, apagados: Collection[str] = ()) -> 
 
     if isinstance(decision, PedirNombre):
         res = []
+        # Sin visita (la puerta ya estaba abierta) va por otro canal, de
+        # importancia baja: en Android el sonido lo decide el canal, y el
+        # canal «Matrícula» ya existe con sonido. En iOS y macOS, sin sonido.
+        if decision.silenciosa:
+            como = {"channel": "Matrícula sin sonido", "priority": "high", "importance": "low", "push": {"sound": "none"}}
+        else:
+            como = {"channel": "Matrícula", "priority": "high", "importance": "high"}
         for ident in decision.destinatarios:
             movil = s.moviles.get(ident)
             if movil is None or ident in apagados:
@@ -158,12 +165,10 @@ def llamadas(decision: Decision, s: Salidas, apagados: Collection[str] = ()) -> 
                             "action_data": {"matricula": decision.matricula},
                             "alert_once": True,
                             "group": "Matrícula",
-                            "channel": "Matrícula",
                             "notification_icon": "mdi:car",
                             "sticky": True,
-                            "priority": "high",
-                            "importance": "high",
                             "ttl": 0,
+                            **como,
                         },
                     },
                 )

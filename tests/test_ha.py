@@ -598,6 +598,27 @@ async def recorrido(directorio: Path) -> None:
                   "y el sensor, sin visita")
         hass.states.async_set("binary_sensor.timbre", "off")
 
+        # ── Matrícula desconocida con la puerta ya abierta (cambio 7) ──
+        print("\nMatrícula desconocida con la puerta ya abierta")
+        hass.states.async_set("binary_sensor.puerta", "on")
+        await hass.async_block_till_done()
+        llamadas_hechas.clear()
+        hass.bus.async_fire("matriculas_detectada", {
+            "tipo": "desconocida", "matricula": "5555GGG", "leida": "5555GGG", "nombre": "",
+            "avisar": True, "abrir": False, "frigate_id": "f77"})
+        await hass.async_block_till_done()
+        await asyncio.sleep(0.3)
+        notifs = [d for dom, s_, d in llamadas_hechas if dom == "notify"]
+        comprobar(len(notifs) >= 1 and all(n["data"].get("tag") == "lpr-5555GGG" and n["data"].get("channel") == "Matrícula sin sonido"
+                                           and n["data"].get("importance") == "low" for n in notifs),
+                  f"solo la pregunta del nombre, por el canal sin sonido ({[(n.get('title'), n['data'].get('tag')) for n in notifs]})")
+        comprobar(hass.states.get("sensor.videoportero_visita").state == "sin_visita"
+                  and not [1 for dom, s_, d in llamadas_hechas if dom == "script"],
+                  "sin visita: ni ding-dong ni scripts")
+        hass.states.async_set("binary_sensor.puerta", "off")
+        await hass.async_block_till_done()
+        llamadas_hechas.clear()
+
         # ── Respuestas al aviso de matrícula nueva ──
         print("\nRespuestas al aviso de matrícula nueva")
         from homeassistant.exceptions import HomeAssistantError

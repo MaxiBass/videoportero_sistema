@@ -110,6 +110,12 @@ class Ajustes:
     # una cara, una matrícula desconocida ni la misma matrícula (cambio
     # aprobado 5, DECISIONES §4). Cero lo desactiva.
     pausa_contestar: timedelta = timedelta(seconds=60)
+    # Una matrícula desconocida que llega sin visita y con la puerta ya
+    # abierta (o abriéndose, o sin saber cómo está) no empieza visita, pero
+    # se pregunta su nombre sin sonido; no se repite la pregunta de la misma
+    # matrícula hasta pasado este tiempo (cambio aprobado 7, DECISIONES §4).
+    # Cero desactiva la pregunta sin visita.
+    repetir_nombre: timedelta = timedelta(minutes=10)
     imagen_camara: str = "/api/camera_proxy/camera.videoportero"
     imagen_frigate: str = "/api/frigate/notifications/{}/snapshot.jpg"
 
@@ -246,6 +252,8 @@ class PedirNombre:
     matricula: str
     imagen: str
     destinatarios: tuple[str, ...]
+    # Sin visita (puerta ya abierta): no suena ni salta en pantalla.
+    silenciosa: bool = False
 
 
 @dataclass(frozen=True)
@@ -384,6 +392,9 @@ class Motor:
         # (ver Ajustes.pausa_contestar)
         self.contestado: datetime | None = None
         self._contestada_matricula = ""
+        # Cuándo se preguntó por última vez el nombre de cada matrícula
+        # (ver Ajustes.repetir_nombre)
+        self._nombre_pedido: dict[str, datetime] = {}
 
     def cambiar_dispositivos(self, dispositivos: Iterable[Dispositivo]) -> None:
         """Se puede llamar en cualquier momento, también con una visita en curso."""
@@ -454,6 +465,8 @@ class Motor:
                 if self._empieza(ev):
                     self._abrir_visita(ev, salida)
                     self._paso(ev, salida)
+                elif isinstance(ev, Matricula):
+                    self._nombre_sin_visita(ev, salida)
             else:
                 self._paso(ev, salida)
         return salida
@@ -646,6 +659,34 @@ class Motor:
     def _pide_nombre(self) -> tuple[str, ...]:
         return tuple(d.id for d in self.dispositivos.values() if d.recibe_avisos and d.pide_nombre_matricula)
 
+    def _nombre_sin_visita(self, ev: Matricula, salida: list[Decision]) -> None:
+        """Matrícula desconocida que no empieza visita porque la puerta no
+        está cerrada: solo la pregunta del nombre, sin sonido."""
+        d = ev.datos
+        placa = str(d.get("matricula") or "")
+        if not placa or d.get("tipo") != "desconocida" or d.get("avisar") != True:  # noqa: E712
+            return
+        if not self.ajustes.repetir_nombre:
+            return
+        abriendose = self.abriendo_hasta is not None and ev.hora < self.abriendo_hasta
+        if self.puerta_abierta is False and not abriendose:
+            return  # cerrada: no empezó por otra regla (acaban de contestar)
+        previa = self._nombre_pedido.get(placa)
+        if previa is not None and ev.hora - previa < self.ajustes.repetir_nombre:
+            return
+        destinatarios = self._pide_nombre()
+        if not destinatarios:
+            return
+        self._anotar_pedido(placa, ev.hora)
+        salida.append(
+            PedirNombre(f"lpr-{placa}", placa, self._foto(d.get("frigate_id")), destinatarios, silenciosa=True)
+        )
+
+    def _anotar_pedido(self, placa: str, hora: datetime) -> None:
+        limite = hora - self.ajustes.repetir_nombre
+        self._nombre_pedido = {p: h for p, h in self._nombre_pedido.items() if h > limite}
+        self._nombre_pedido[placa] = hora
+
     def _respuesta_matricula(self, ev: RespuestaMatricula, salida: list[Decision]) -> None:
         """La pregunta se quita de todos los que la recibieron; a quien contesta
         se le sustituye por la confirmación. «Ignorar» no guarda nada (§7)."""
@@ -696,6 +737,7 @@ class Motor:
             v.coche_desconocido = True
             tag = f"lpr-{placa}"
             salida.append(PedirNombre(tag, placa, self._foto(d.get("frigate_id")), self._pide_nombre()))
+            self._anotar_pedido(placa, ev.hora)
             v.desconocida_tag = tag
             v.desconocida_frigate_id = frigate_id
             return True
