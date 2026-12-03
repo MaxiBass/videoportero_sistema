@@ -555,3 +555,15 @@ hace desde la v0.4.1:
   (cada visita lleva su etiqueta, así que el siguiente no lo sustituye) hasta
   que se quite a mano, y quien conteste justo después del reinicio no ve
   retirado su aviso. Está anotado en REQUISITOS.
+
+## DeviceInfo como dataclass (v0.5.2, 03/12/2026)
+
+Desde HA 2026.12 `DeviceInfo` es un dataclass, y tratarlo como diccionario
+(`**info`, `info[...]`, `.keys()`, `dict(info)`) da un aviso de obsoleto y
+deja de funcionar en HA 2027.12. El único sitio era el alta del dispositivo
+principal en `async_setup_entry`, que desempaquetaba un `DeviceInfo` en
+`async_get_or_create`. Ahora los datos salen de un diccionario normal
+(`_datos_principal`) con el que se da de alta el dispositivo y se construye
+el `DeviceInfo` de las entidades: funciona igual en las versiones en las que
+era un `TypedDict`. `tests/test_ha.py` falla si HA avisa de algo obsoleto de
+la integración; las pruebas se pasan con HA 2026.12.0.

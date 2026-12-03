@@ -66,7 +66,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: EntradaVideoportero) -> 
     # del hogar cuelgan de él por su id (switch.py).
     sistema.dispositivo_id = (
         dr.async_get(hass)
-        .async_get_or_create(config_entry_id=entry.entry_id, **dispositivo_principal(entry))
+        .async_get_or_create(config_entry_id=entry.entry_id, **_datos_principal(entry))
         .id
     )
     await sistema.iniciar()
@@ -79,14 +79,25 @@ async def async_setup_entry(hass: HomeAssistant, entry: EntradaVideoportero) -> 
     return True
 
 
+def _datos_principal(entry: ConfigEntry) -> dict[str, Any]:
+    """Los datos del dispositivo principal, como diccionario normal.
+
+    Sirven tanto para el registro de dispositivos (`async_get_or_create`)
+    como para el `DeviceInfo` de las entidades. No se desempaqueta un
+    `DeviceInfo` (`**info`, `info[...]`, `.keys()`): desde HA 2026.12 es un
+    dataclass y tratarlo como diccionario deja de funcionar en HA 2027.12.
+    """
+    return {
+        "identifiers": {(DOMAIN, entry.entry_id)},
+        "name": "Videoportero",
+        "manufacturer": "Videoportero",
+        "model": "Visitas al videoportero",
+        "entry_type": dr.DeviceEntryType.SERVICE,
+    }
+
+
 def dispositivo_principal(entry: ConfigEntry) -> dr.DeviceInfo:
-    return dr.DeviceInfo(
-        identifiers={(DOMAIN, entry.entry_id)},
-        name="Videoportero",
-        manufacturer="Videoportero",
-        model="Visitas al videoportero",
-        entry_type=dr.DeviceEntryType.SERVICE,
-    )
+    return dr.DeviceInfo(**_datos_principal(entry))
 
 
 async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
