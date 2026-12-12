@@ -22,6 +22,8 @@ compararlas. Cambios deliberados respecto a ella (DECISIONES §4):
   una matrícula desconocida ni la misma matrícula: siguen delante.
 - A quien pulsa ABRIR se le cambia el aviso cuando la puerta se abre: «Has
   abierto la puerta».
+- El timbre vuelve a sonar en los móviles si han pasado al menos 5 s desde el
+  último aviso de la visita que sonó.
 
 También contesta al aviso de matrícula nueva («Escribir nombre» o «Ignorar»),
 que antes hacían dos automatizaciones aparte (DECISIONES §15).
@@ -110,6 +112,10 @@ class Ajustes:
     # una cara, una matrícula desconocida ni la misma matrícula (cambio
     # aprobado 5, DECISIONES §4). Cero lo desactiva.
     pausa_contestar: timedelta = timedelta(seconds=60)
+    # Un timbre vuelve a sonar si ha pasado al menos esto desde el último
+    # aviso de la visita que sonó; antes, solo sonaba el primero (cambio
+    # aprobado 8, DECISIONES §4). None: como antes.
+    resonar_timbre: timedelta | None = timedelta(seconds=5)
     # Una matrícula desconocida que llega sin visita y con la puerta ya
     # abierta (o abriéndose, o sin saber cómo está) no empieza visita, pero
     # se pregunta su nombre sin sonido; no se repite la pregunta de la misma
@@ -239,7 +245,7 @@ class Avisar:
     destinatarios: tuple[str, ...]
     mensaje: str
     imagen: str
-    suena: bool  # solo el primero de la visita; el resto lo sustituye en silencio
+    suena: bool  # el primero de la visita y los timbres de `resonar_timbre`; el resto, en silencio
     boton: str
     cierre: bool  # es el aviso de que alguien ha atendido
 
@@ -341,6 +347,7 @@ class Visita:
     cara_evento: str = ""
     persona_score: float = 0.0
     primera_notif_enviada: bool = False
+    ultimo_sonido: datetime | None = None  # el último aviso de la visita que sonó
     atendida: bool = False  # atendido_por != ''
     abierto_boton: bool = False
     dispositivo_atendio: str | None = None
@@ -590,6 +597,20 @@ class Motor:
             fin = True
 
         if notificar:
+            # El primero de la visita suena; los demás llegan en silencio,
+            # salvo un timbre que llega pasado `resonar_timbre` desde el último
+            # que sonó: esperan respuesta (11/12/2026: la visita sonó por la
+            # cara, otro aviso cortó la melodía y el timbre llegó mudo).
+            r = self.ajustes.resonar_timbre
+            suena = not v.primera_notif_enviada or (
+                isinstance(ev, Timbre)
+                and r is not None
+                and not v.abrimos
+                and v.ultimo_sonido is not None
+                and ev.hora - v.ultimo_sonido >= r
+            )
+            if suena:
+                v.ultimo_sonido = ev.hora
             quien = self.dispositivos.get(v.dispositivo_atendio) if v.dispositivo_atendio else None
             destinatarios = tuple(
                 d.id
@@ -604,7 +625,7 @@ class Motor:
                     destinatarios=destinatarios,
                     mensaje=mensaje(v, ev.hora, quien),
                     imagen=v.imagen,
-                    suena=not v.primera_notif_enviada,
+                    suena=suena,
                     boton=boton(v),
                     cierre=v.atendida,
                 )

@@ -53,7 +53,7 @@ Así se puede comparar el motor con la automatización real sobre los mismos
 eventos (§8), y la parte de HA queda fina: suscribirse, llamar al motor y
 hacer las llamadas.
 
-## 4. Mismas reglas, y siete cambios aprobados
+## 4. Mismas reglas, y ocho cambios aprobados
 
 Las reglas se portan una a una y los campos de `Visita` se llaman como las
 variables de la automatización. Resumen:
@@ -65,7 +65,8 @@ variables de la automatización. Resumen:
   coche para los textos).
 - Termina al atender, al abrirse sola o a los 3 min sin eventos (cada evento
   reinicia la cuenta). El cierre de la puerta no es un evento.
-- El primer aviso suena; el resto lo sustituye en silencio (mismo tag).
+- El primer aviso suena; el resto lo sustituye en silencio (mismo tag),
+  salvo el timbre pasados 5 s (cambio 8).
 - Cara conocida: score **estrictamente** mayor que 0,95 y con nombre.
 - Una cara solo **empieza** visita si Frigate ya cuenta alguna persona en la
   cámara (sensor de personas ≥ 1). Frigate manda caras de objetos que luego
@@ -103,8 +104,8 @@ variables de la automatización. Resumen:
   sensor de visibilidad junto al de ruta de BrowserMod de cada móvil.
 
 Cambios aprobados por Maxi, y los únicos (los dos primeros el 03/10/2026,
-el tercero el 15/10/2026, el cuarto el 18/10/2026 y los dos últimos el
-03/12/2026, ya con la integración mandando):
+el tercero el 15/10/2026, el cuarto el 18/10/2026, del quinto al séptimo el
+03/12/2026 y el octavo el 12/12/2026, ya con la integración mandando):
 
 1. **Decir quién**: «Ana ha abierto la puerta» en vez de «Alguien ha abierto
    la puerta», y lo mismo al atender. Si el aparato no tiene dueño: «Han
@@ -182,6 +183,22 @@ el tercero el 15/10/2026, el cuarto el 18/10/2026 y los dos últimos el
    dentro de una visita), para que el coche que entra tras abrirle no repita
    la que ya se contestó o se ignoró. Con la puerta cerrada no cambia nada:
    la pausa tras contestar (cambio 5) sigue sin preguntar.
+8. **El timbre vuelve a sonar** (v0.6.0; aprobado por Maxi el 12/12/2026).
+   Antes solo sonaba el primer aviso de la visita. El 11/12/2026 la visita
+   empezó por la cara del repartidor (aviso con la melodía larga); 3 s
+   después el aviso del buzón (otro canal, otro sonido) cortó la melodía,
+   porque Android solo reproduce un sonido de aviso a la vez, y el timbre de
+   5 s después solo cambió el texto, en silencio: no se vio que esperaban
+   respuesta. Ahora un timbre suena si han pasado al menos 5 s desde el
+   último aviso de la visita que sonó, salvo si ese timbre abre solo la
+   puerta (apertura automática). Las caras y las matrículas siguen sin volver
+   a sonar. El margen evita el doble sonido cuando la cara llega justo antes
+   del timbre: de 72 visitas, 26 empezaron por cara o matrícula y luego
+   llamaron, la mitad en los 3 s siguientes; con 5 s vuelve a sonar en 11 de
+   las 26. Se descartó mandar el aviso como alarma (`alarm_stream`), que no
+   lo corta nada pero suena aunque el móvil esté en silencio. En casa,
+   además, el aviso del buzón va sin sonido mientras hay una visita en curso
+   (automatización aparte).
 
 Saber quién pulsó ABRIR es posible porque el evento del botón trae el
 `device_id` de la app y el usuario en el contexto (comprobado con los eventos

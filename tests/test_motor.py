@@ -152,10 +152,33 @@ def test_avisos_siguientes_no_suenan():
     print("\nSolo suena el primer aviso de la visita")
     m = motor()
     a1 = aviso(m.procesar(Cara(t(0), "", 0.3, "c1")))
-    a2 = aviso(m.procesar(Timbre(t(5))))
-    comprobar(a1.suena and not a2.suena and a1.tag == a2.tag, "mismo tag, el segundo en silencio")
+    a2 = aviso(m.procesar(Timbre(t(3))))
+    comprobar(a1.suena and not a2.suena and a1.tag == a2.tag, "mismo tag; un timbre a los 3 s, en silencio")
     comprobar(a1.mensaje == "Alguien desconocido en la puerta (10:00)", a1.mensaje)
     comprobar(a2.mensaje == "\U0001f514 Alguien desconocido está llamando al timbre (10:00)", a2.mensaje)
+
+
+def test_timbre_vuelve_a_sonar():
+    print("\n[CAMBIO] El timbre vuelve a sonar pasados 5 s del último aviso que sonó")
+    # 11/12/2026: la visita sonó por la cara, el aviso del buzón cortó la
+    # melodía y el timbre de 5 s después llegó en silencio.
+    m = motor()
+    a1 = aviso(m.procesar(Cara(t(0), "", 0.3, "c1")))
+    a2 = aviso(m.procesar(Timbre(t(5))))
+    comprobar(a1.suena and a2.suena and a2.tag == a1.tag, "un timbre a los 5 s suena, en el mismo aviso")
+    comprobar(not aviso(m.procesar(Timbre(t(8)))).suena, "otro a los 3 s de ese, en silencio")
+    comprobar(aviso(m.procesar(Timbre(t(30)))).suena, "otro a los 25 s, suena")
+    comprobar(not aviso(m.procesar(Cara(t(40), "Ana", 0.99, "c2"))).suena, "una cara nunca vuelve a sonar")
+    m = motor()
+    m.procesar(Matricula(t(0), placa()))
+    comprobar(aviso(m.procesar(Timbre(t(10)))).suena, "también tras una matrícula")
+    m = motor(apertura_automatica=True)
+    m.procesar(Matricula(t(0), placa(abrir=False)))
+    a = aviso(m.procesar(Timbre(t(10))))
+    comprobar(a.mensaje.startswith("He abierto") and not a.suena, "si el timbre abre solo la puerta, no suena")
+    m = Motor(TODOS, Ajustes(imagen_camara="/camara", resonar_timbre=None))
+    m.procesar(Cara(t(0), "", 0.3, "c1"))
+    comprobar(not aviso(m.procesar(Timbre(t(30)))).suena, "con resonar_timbre=None, como antes")
 
 
 # ── Inicio ───────────────────────────────────────────────────────────
