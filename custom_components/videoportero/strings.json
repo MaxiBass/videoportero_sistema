@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Videoportero",
-        "description": "La visita al videoportero: avisos, apertura, quién atiende e historial. Después podrás añadir móviles y dispositivos del hogar.",
+        "description": "La visita al videoportero: avisos, apertura, quién atiende e historial. Después podrás añadir móviles y dispositivos del hogar.\n\nEsta es la primera de dos pantallas. En la siguiente: qué se abre y cómo (apertura automática y botón ABRIR), el audio, el banner y los scripts.\n\nLas matrículas llegan solas de la integración Matrículas (evento `matriculas_detectada`): no hay nada que configurar aquí para ellas.",
         "data": {
           "timbre": "Pulsador del timbre",
           "puerta": "Sensor de la puerta",
@@ -25,7 +25,7 @@
       },
       "acciones": {
         "title": "Lo que hay hoy en casa",
-        "description": "Hasta la fase 3 la integración usa los ayudantes y scripts de ahora.",
+        "description": "Lo que la integración enciende o escribe en casa y los ayudantes que consulta. Hasta la fase 3 usa los ayudantes y scripts de ahora. Los cambios de las dos pantallas se guardan al pulsar Enviar aquí.",
         "data": {
           "abrir_boton": "Abrir con el botón ABRIR",
           "abrir_automatica": "Abrir en la apertura automática",
@@ -40,7 +40,13 @@
         "data_description": {
           "marca_audio": "El `input_text` donde los scripts de contestar escriben quién fue.",
           "al_empezar": "Por ejemplo, el zoom de la cámara. El que silencia el altavoz va en su campo. Los de las tablets van en cada dispositivo del hogar.",
-          "silenciar": "Se lanza al empezar la visita, salvo que alguien esté hablando por el videoportero: así no se corta una conversación."
+          "silenciar": "Se lanza al empezar la visita, salvo que alguien esté hablando por el videoportero: así no se corta una conversación.",
+          "abrir_boton": "Lo que se enciende al pulsar ABRIR en un aviso del móvil. Abre siempre, también desde avisos de visitas antiguas.",
+          "abrir_automatica": "Lo que se enciende para que la puerta se abra sola, cuando el interruptor de apertura automática está encendido.",
+          "apertura_automatica": "Encendido, la puerta se abre sola una vez por visita con el timbre, una cara conocida o un coche con «abrir» en Matrículas, si está cerrada y nadie ha atendido aún. Apagado, nunca se abre sola, tampoco a esos coches.",
+          "audio": "Encendido mientras se habla por el videoportero. Encenderlo cuenta como atender, y mientras está encendido (y el minuto siguiente) una cara no empieza otra visita.",
+          "banner": "El `input_text` donde se escribe cómo terminó la visita («Llamada ya atendida», «Puerta abierta automáticamente»). Se borra a los 3 minutos.",
+          "al_timbre": "Se lanzan con cada pulsación del timbre, por ejemplo para guardar una foto."
         }
       }
     },
@@ -52,7 +58,7 @@
     "step": {
       "init": {
         "title": "Videoportero",
-        "description": "Cambia la configuración del videoportero.",
+        "description": "Cambia la configuración del videoportero. Esta es la primera de dos pantallas. En la siguiente: qué se abre y cómo (apertura automática y botón ABRIR), el audio, el banner y los scripts.\n\nLas matrículas llegan solas de la integración Matrículas (evento `matriculas_detectada`): no hay nada que configurar aquí para ellas.",
         "data": {
           "timbre": "Pulsador del timbre",
           "puerta": "Sensor de la puerta",
@@ -74,7 +80,7 @@
       },
       "acciones": {
         "title": "Lo que hay hoy en casa",
-        "description": "Hasta la fase 3 la integración usa los ayudantes y scripts de ahora.",
+        "description": "Lo que la integración enciende o escribe en casa y los ayudantes que consulta. Hasta la fase 3 usa los ayudantes y scripts de ahora. Los cambios de las dos pantallas se guardan al pulsar Enviar aquí.",
         "data": {
           "abrir_boton": "Abrir con el botón ABRIR",
           "abrir_automatica": "Abrir en la apertura automática",
@@ -89,7 +95,13 @@
         "data_description": {
           "marca_audio": "El `input_text` donde los scripts de contestar escriben quién fue.",
           "al_empezar": "Por ejemplo, el zoom de la cámara. El que silencia el altavoz va en su campo. Los de las tablets van en cada dispositivo del hogar.",
-          "silenciar": "Se lanza al empezar la visita, salvo que alguien esté hablando por el videoportero: así no se corta una conversación."
+          "silenciar": "Se lanza al empezar la visita, salvo que alguien esté hablando por el videoportero: así no se corta una conversación.",
+          "abrir_boton": "Lo que se enciende al pulsar ABRIR en un aviso del móvil. Abre siempre, también desde avisos de visitas antiguas.",
+          "abrir_automatica": "Lo que se enciende para que la puerta se abra sola, cuando el interruptor de apertura automática está encendido.",
+          "apertura_automatica": "Encendido, la puerta se abre sola una vez por visita con el timbre, una cara conocida o un coche con «abrir» en Matrículas, si está cerrada y nadie ha atendido aún. Apagado, nunca se abre sola, tampoco a esos coches.",
+          "audio": "Encendido mientras se habla por el videoportero. Encenderlo cuenta como atender, y mientras está encendido (y el minuto siguiente) una cara no empieza otra visita.",
+          "banner": "El `input_text` donde se escribe cómo terminó la visita («Llamada ya atendida», «Puerta abierta automáticamente»). Se borra a los 3 minutos.",
+          "al_timbre": "Se lanzan con cada pulsación del timbre, por ejemplo para guardar una foto."
         }
       }
     }

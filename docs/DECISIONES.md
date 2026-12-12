@@ -567,3 +567,15 @@ principal en `async_setup_entry`, que desempaquetaba un `DeviceInfo` en
 el `DeviceInfo` de las entidades: funciona igual en las versiones en las que
 era un `TypedDict`. `tests/test_ha.py` falla si HA avisa de algo obsoleto de
 la integración; las pruebas se pasan con HA 2026.12.0.
+
+## El flujo, visible en el formulario (v0.5.3, 12/12/2026)
+
+Maxi no encontraba en la configuración qué hace que una matrícula abra la
+puerta. No hay opción: la integración escucha siempre el evento
+`matriculas_detectada` de Matrículas, y lo que abre está en la segunda
+pantalla de Configurar, que no se veía que existiera. Sin cambiar nada de lo
+que hace, el formulario dice ahora que hay dos pantallas, de dónde llegan las
+matrículas y, en cada campo de la segunda, qué hace (sobre todo el
+interruptor de apertura automática: abre con timbre, cara conocida o coche
+con «abrir», y apagado no abre nunca sola). El README tiene una sección con
+el recorrido de cada evento.

@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Videoportero",
-        "description": "Doorbell visits: notifications, door opening, who answered and history. Afterwards you can add phones and home devices.",
+        "description": "Doorbell visits: notifications, door opening, who answered and history. Afterwards you can add phones and home devices.\n\nThis is the first of two screens. The next one sets what opens the door and how (automatic opening and the ABRIR button), the audio, the banner and the scripts.\n\nNumber plates come on their own from the Matrículas integration (`matriculas_detectada` event): there is nothing to configure here for them.",
         "data": {
           "timbre": "Pulsador del timbre",
           "puerta": "Sensor de la puerta",
@@ -25,7 +25,7 @@
       },
       "acciones": {
         "title": "Lo que hay hoy en casa",
-        "description": "Hasta la fase 3 la integración usa los ayudantes y scripts de ahora.",
+        "description": "What the integration turns on or writes at home and the helpers it reads. Until phase 3 it uses the current helpers and scripts. Changes on both screens are saved when you press Submit here.",
         "data": {
           "abrir_boton": "Abrir con el botón ABRIR",
           "abrir_automatica": "Abrir en la apertura automática",
@@ -40,7 +40,13 @@
         "data_description": {
           "marca_audio": "El `input_text` donde los scripts de contestar escriben quién fue.",
           "al_empezar": "Por ejemplo, el zoom de la cámara. El que silencia el altavoz va en su campo. Los de las tablets van en cada dispositivo del hogar.",
-          "silenciar": "Se lanza al empezar la visita, salvo que alguien esté hablando por el videoportero: así no se corta una conversación."
+          "silenciar": "Se lanza al empezar la visita, salvo que alguien esté hablando por el videoportero: así no se corta una conversación.",
+          "abrir_boton": "What is turned on when ABRIR is pressed in a phone notification. It always opens, also from notifications of old visits.",
+          "abrir_automatica": "What is turned on to open the door by itself, when the automatic opening switch is on.",
+          "apertura_automatica": "When on, the door opens by itself once per visit on the doorbell, a known face or a car with «abrir» in Matrículas, if it is closed and nobody has answered yet. When off, it never opens by itself, not even for those cars.",
+          "audio": "On while someone talks through the doorbell. Turning it on counts as answering, and while it is on (and the minute after) a face does not start another visit.",
+          "banner": "The `input_text` where how the visit ended is written («Llamada ya atendida», «Puerta abierta automáticamente»). It is cleared after 3 minutes.",
+          "al_timbre": "Run on every doorbell press, for example to save a picture."
         }
       }
     },
@@ -52,7 +58,7 @@
     "step": {
       "init": {
         "title": "Videoportero",
-        "description": "Cambia la configuración del videoportero.",
+        "description": "Change the doorbell settings. This is the first of two screens. The next one sets what opens the door and how (automatic opening and the ABRIR button), the audio, the banner and the scripts.\n\nNumber plates come on their own from the Matrículas integration (`matriculas_detectada` event): there is nothing to configure here for them.",
         "data": {
           "timbre": "Pulsador del timbre",
           "puerta": "Sensor de la puerta",
@@ -74,7 +80,7 @@
       },
       "acciones": {
         "title": "Lo que hay hoy en casa",
-        "description": "Hasta la fase 3 la integración usa los ayudantes y scripts de ahora.",
+        "description": "What the integration turns on or writes at home and the helpers it reads. Until phase 3 it uses the current helpers and scripts. Changes on both screens are saved when you press Submit here.",
         "data": {
           "abrir_boton": "Abrir con el botón ABRIR",
           "abrir_automatica": "Abrir en la apertura automática",
@@ -89,7 +95,13 @@
         "data_description": {
           "marca_audio": "El `input_text` donde los scripts de contestar escriben quién fue.",
           "al_empezar": "Por ejemplo, el zoom de la cámara. El que silencia el altavoz va en su campo. Los de las tablets van en cada dispositivo del hogar.",
-          "silenciar": "Se lanza al empezar la visita, salvo que alguien esté hablando por el videoportero: así no se corta una conversación."
+          "silenciar": "Se lanza al empezar la visita, salvo que alguien esté hablando por el videoportero: así no se corta una conversación.",
+          "abrir_boton": "What is turned on when ABRIR is pressed in a phone notification. It always opens, also from notifications of old visits.",
+          "abrir_automatica": "What is turned on to open the door by itself, when the automatic opening switch is on.",
+          "apertura_automatica": "When on, the door opens by itself once per visit on the doorbell, a known face or a car with «abrir» in Matrículas, if it is closed and nobody has answered yet. When off, it never opens by itself, not even for those cars.",
+          "audio": "On while someone talks through the doorbell. Turning it on counts as answering, and while it is on (and the minute after) a face does not start another visit.",
+          "banner": "The `input_text` where how the visit ended is written («Llamada ya atendida», «Puerta abierta automáticamente»). It is cleared after 3 minutes.",
+          "al_timbre": "Run on every doorbell press, for example to save a picture."
         }
       }
     }
