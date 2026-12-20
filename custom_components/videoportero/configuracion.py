@@ -11,6 +11,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import timedelta
 from typing import Any
+from urllib.parse import quote
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
@@ -35,6 +36,7 @@ from .const import (
     CONF_MARCA_AUDIO,
     CONF_NOMBRE,
     CONF_PANEL,
+    CONF_PANEL_CAMARAS,
     CONF_PERSONAS,
     CONF_PIDE_NOMBRE,
     CONF_PUERTA,
@@ -175,10 +177,15 @@ def leer(hass: HomeAssistant, entrada: ConfigEntry) -> Casa:
             hogar[ident] = SalidaHogar(_lista(d.get(CONF_SCRIPTS_INICIO)))
 
     camara = o.get(CONF_CAMARA) or ""
+    # El nombre de la cámara en la ruta es opcional para Frigate, y da igual
+    # que el evento sea de otra: manda el id.
+    camara_frigate = quote(o.get(CONF_CAMARA_FRIGATE) or "", safe="")
     ajustes = Ajustes(
         umbral_cara=float(o.get(CONF_UMBRAL_CARA, DEFECTO_UMBRAL_CARA)),
         imagen_camara=f"/api/camera_proxy/{camara}" if camara else "",
         ventana_abrir=timedelta(seconds=60),
+        clip_frigate="/api/frigate/notifications/{}/" + (f"{camara_frigate}/" if camara_frigate else "") + "clip.mp4",
+        panel_camaras=(o.get(CONF_PANEL_CAMARAS) or "").strip(),
     )
     entradas = Entradas(
         timbre=o.get(CONF_TIMBRE) or "",

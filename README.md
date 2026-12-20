@@ -43,6 +43,10 @@ Las dos cosas («Abrir con el botón ABRIR», «Abrir en la apertura automática
 el interruptor) están en la **segunda pantalla** de Configurar, «Lo que hay
 hoy en casa», que sale al pulsar Enviar en la primera.
 
+**Al cerrar la visita**, el aviso se actualiza en silencio con dos botones:
+«Ver clip» (la grabación de Frigate, si la visita tiene un evento suyo) y
+«Cámaras» (la «Vista de cámaras» de Configurar; vacía, sin botón).
+
 ## Instalación
 
 1. HACS → Repositorios personalizados → este repositorio, categoría

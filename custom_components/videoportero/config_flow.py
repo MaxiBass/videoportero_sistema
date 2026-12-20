@@ -42,6 +42,7 @@ from .const import (
     CONF_MARCA_AUDIO,
     CONF_NOMBRE,
     CONF_PANEL,
+    CONF_PANEL_CAMARAS,
     CONF_PERSONAS,
     CONF_PIDE_NOMBRE,
     CONF_PUERTA,
@@ -83,6 +84,7 @@ def esquema_videoportero(a: Mapping[str, Any]) -> vol.Schema:
             vol.Required(
                 CONF_VISTA_LLAMADA, default=a.get(CONF_VISTA_LLAMADA, DEFECTO_VISTA_LLAMADA)
             ): selector.TextSelector(),
+            _opcional(CONF_PANEL_CAMARAS, a): selector.TextSelector(),
         }
     )
 

@@ -4,7 +4,7 @@ Qué tiene que estar instalado y activado en Home Assistant y en la app de HA
 (Companion) para que la integración funcione, y qué deja de funcionar si
 falta algo. Consúltalo al añadir un dispositivo o antes de desinstalar algo.
 
-Estado: versión 0.6.0 (la integración manda; el timbre vuelve a sonar pasados 5 s; contesta al aviso de matrícula nueva; confirma a quien pulsa ABRIR que la puerta se ha abierto). Este documento se actualiza con
+Estado: versión 0.7.0 (la integración manda; el aviso que cierra la visita lleva «Ver clip» y «Cámaras»; el timbre vuelve a sonar pasados 5 s; contesta al aviso de matrícula nueva; confirma a quien pulsa ABRIR que la puerta se ha abierto). Este documento se actualiza con
 cada cambio de lo que se necesita.
 
 ## Home Assistant
@@ -18,6 +18,8 @@ cada cambio de lo que se necesita.
 | **MQTT** configurado | Recibir las caras de Frigate | No hay visitas por cara |
 | **Frigate** (complemento + integración) con **reconocimiento facial** activado en la cámara del videoportero | Publica las caras en `frigate/tracked_object_update` | No hay visitas por cara |
 | El **sensor de personas** de esa cámara que crea la integración de Frigate (`sensor.<cámara>_person_count`) | Una cara solo empieza visita si Frigate cuenta una persona (evita detecciones falsas) | Sin configurarlo, cualquier cara empieza visita |
+| **Grabación** de Frigate activada en esa cámara (`record`, con alertas y detecciones) | El botón «Ver clip» del aviso que cierra la visita | El botón sale, pero no hay vídeo |
+| Una **vista de cámaras** (opcional; su ruta, en la primera pantalla de Configurar) | El botón «Cámaras» de ese aviso | No sale el botón |
 | **Matrículas** (opcional) | Visitas por matrícula (evento `matriculas_detectada`) y guardar desde el aviso de matrícula nueva (`matriculas.guardar`) | No hay visitas por matrícula, y «Escribir nombre» avisa de que no se pudo guardar |
 | **BrowserMod** (opcional, recomendado) | Saber que alguien entra en la vista de llamada, también con la app de HA ya abierta | Se pierde esa forma de detectar que alguien atiende |
 | La **app de HA** en cada móvil y tablet | Avisos, botón ABRIR y detectar quién atiende | Ese dispositivo no recibe avisos ni cuenta como atendido |

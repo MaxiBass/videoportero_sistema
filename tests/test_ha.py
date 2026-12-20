@@ -131,7 +131,8 @@ async def recorrido(directorio: Path) -> None:
         comprobar(r["type"] == "form" and r["step_id"] == "user", "primera pantalla: el videoportero")
         r = await fl.async_configure(r["flow_id"], {
             "timbre": "binary_sensor.timbre", "puerta": "binary_sensor.puerta", "camara": "camera.portal",
-            "camara_frigate": "Portal", "umbral_cara": 0.95, "vista_llamada": "videoportero"})
+            "camara_frigate": "Portal", "umbral_cara": 0.95, "vista_llamada": "videoportero",
+            "panel_camaras": "/panel/puerta"})
         comprobar(r["type"] == "form" and r["step_id"] == "acciones", "segunda pantalla: lo que hay hoy en casa")
         r = await fl.async_configure(r["flow_id"], {
             "abrir_boton": "script.abrir", "abrir_automatica": "switch.motor", "apertura_automatica": "input_boolean.auto",
@@ -271,6 +272,35 @@ async def recorrido(directorio: Path) -> None:
         estado = hass.states.get("sensor.videoportero_visita")
         comprobar(estado.state == "atendida" and estado.attributes.get("ultima_atendida_por") == "Luis",
                   f"la página de HA pasa a verse en su móvil: atendida por Luis ({estado.state})")
+        hass.states.async_set("binary_sensor.timbre", "off")
+        await hass.async_block_till_done()
+
+        # ── Los botones del aviso que cierra la visita ──
+        print("\n«Ver clip» y «Cámaras»")
+        ana_id = next(i for i, s in sistema.casa.salidas.moviles.items() if s.notify == "mobile_app_movil_de_ana")
+        luis_id = next(i for i, s in sistema.casa.salidas.moviles.items() if s.notify == "mobile_app_movil_de_luis")
+        hass.states.async_set(vis, "hidden")
+        hass.states.async_set("binary_sensor.timbre", "on")
+        await hass.async_block_till_done()
+        sistema._al_mqtt(type("M", (), {"payload": json.dumps(
+            {"type": "face", "camera": "Portal", "name": "", "score": 0.0, "id": "e77"})})())
+        await hass.async_block_till_done()
+        tag = sistema.motor.visita.tag
+        await hass.services.async_call("notify", "mobile_app_movil_de_luis",
+                                       {"message": "clear_notification", "data": {"tag": tag}}, blocking=True)
+        hass.bus.async_fire("mobile_app_notification_cleared", {"device_id": "app-ana", "tag": tag})
+        await hass.async_block_till_done()
+        comprobar(sistema.motor.visita.quitados == {ana_id, luis_id},
+                  "sabe que el aviso ya no está: retirado por otra automatización o deslizado en el móvil")
+        llamadas_hechas.clear()
+        hass.states.async_set(vis, "visible")
+        await hass.async_block_till_done()
+        await asyncio.sleep(0.3)
+        botones = [d["data"]["actions"] for _, s, d in llamadas_hechas if s == "mobile_app_movil_de_ana"]
+        comprobar(botones == [[{"action": "ABRIR_PUERTA", "title": "ABRIR / CERRAR"},
+                               {"action": "URI", "title": "Ver clip", "uri": "/api/frigate/notifications/e77/Portal/clip.mp4"},
+                               {"action": "URI", "title": "Cámaras", "uri": "/panel/puerta"}]],
+                  f"el aviso de cierre los lleva ({botones})")
         hass.states.async_set("binary_sensor.timbre", "off")
         await hass.async_block_till_done()
 

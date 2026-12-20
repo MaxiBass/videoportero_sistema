@@ -108,8 +108,16 @@ def llamadas(decision: Decision, s: Salidas, apagados: Collection[str] = ()) -> 
             if movil is None or ident in apagados:
                 continue
             datos: dict[str, Any] = {"image": decision.imagen, "clickAction": movil.vista}
+            # Android enseña tres botones como mucho: justo estos.
+            botones = []
             if movil.boton_abrir:
-                datos["actions"] = [{"action": ACCION_ABRIR, "title": decision.boton}]
+                botones.append({"action": ACCION_ABRIR, "title": decision.boton})
+            if decision.clip:
+                botones.append({"action": "URI", "title": "Ver clip", "uri": decision.clip})
+            if decision.camaras:
+                botones.append({"action": "URI", "title": "Cámaras", "uri": decision.camaras})
+            if botones:
+                datos["actions"] = botones
             datos.update(
                 tag=decision.tag,
                 alert_once=not decision.suena,

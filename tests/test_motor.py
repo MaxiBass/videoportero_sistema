@@ -48,6 +48,7 @@ from custom_components.videoportero.motor import (  # noqa: E402
     Audio,
     Avisar,
     AvisoMatricula,
+    AvisoQuitado,
     Banner,
     Cara,
     Dispositivo,
@@ -544,7 +545,8 @@ def test_tope_eventos():
         m.procesar(Cara(t(i), "", 0.1, f"c{i}"))
     comprobar(m.visita is not None and m.visita.eventos == 4, "procesa uno más que el tope, como la automatización")
     d = m.procesar(Timbre(t(10)))
-    comprobar(de(TerminaVisita, d) and not de(Avisar, d) and m.visita is None, "el siguiente cierra la visita y se pierde")
+    comprobar(de(TerminaVisita, d) and m.visita is None
+              and all(not a.suena and "timbre" not in a.mensaje for a in de(Avisar, d)), "el siguiente cierra la visita y se pierde")
 
 
 def test_dispositivos_en_caliente():
@@ -565,6 +567,100 @@ def test_historial():
     v = de(TerminaVisita, m.procesar(Atendido(t(20), "ana", POR_APP)))[0].visita
     comprobar(v.motivo == "matricula" and v.matriculas == ["1111BBB"] and v.caras == ["Ana"], "cómo empezó, coche y cara")
     comprobar(v.timbres == [t(10)] and v.avisos == 4 and v.inicio == t(0) and v.fin == t(20), "timbres, avisos, inicio y fin")
+
+
+def test_clip_y_camaras():
+    print("\n[CAMBIO] «Ver clip» y «Cámaras» en el aviso que cierra la visita")
+    aj = Ajustes(imagen_camara="/camara", clip_frigate="/clip/{}/Portal/clip.mp4", panel_camaras="/panel/puerta")
+
+    def nuevo(**kw):
+        return Motor(TODOS, aj, **kw)
+
+    m = nuevo()
+    a = aviso(m.procesar(Cara(t(0), "Ana", 0.99, "c1")))
+    comprobar(a.clip == "" and a.camaras == "", "el primer aviso no los lleva: el clip aún no está completo")
+    a = aviso(m.procesar(Timbre(t(3))))
+    comprobar(a.clip == "" and a.imagen == "/camara", "un timbre tampoco, y cambia la foto")
+    a = aviso(m.procesar(Atendido(t(8), "luis", POR_APP)))
+    comprobar(a.clip == "/clip/c1/Portal/clip.mp4" and a.camaras == "/panel/puerta" and not a.suena and a.tag == "visita-20261003100000",
+              f"al atender sí, del evento de la cara aunque el timbre cambiara la foto ({a})")
+
+    m = nuevo()
+    m.procesar(Timbre(t(0)))
+    a = aviso(m.procesar(Atendido(t(8), "luis", POR_APP)))
+    comprobar(a.clip == "" and a.camaras == "/panel/puerta", "solo timbre: sin clip, con Cámaras")
+
+    m = nuevo()
+    m.procesar(Timbre(t(0)))
+    m.procesar(Cara(t(1), "", 0.0, "falsa", confirmada=False))
+    comprobar(aviso(m.procesar(Atendido(t(8), "luis", POR_APP))).clip == "", "cara sin persona confirmada: sin clip")
+    m = nuevo()
+    m.procesar(Timbre(t(0)))
+    m.procesar(Cara(t(1), "", 0.0, "c2", confirmada=False))
+    m.procesar(Cara(t(2), "", 0.0, "c2"))
+    comprobar("/c2/" in aviso(m.procesar(Atendido(t(8), "luis", POR_APP))).clip, "si se confirma después, con clip")
+
+    m = nuevo(apertura_automatica=True)
+    a = aviso(m.procesar(Matricula(t(0), placa(abrir=True, frigate_id="f9"))))
+    comprobar("/f9/" in a.clip and a.camaras, "apertura automática: es el aviso de cierre y los lleva")
+
+    # Sin respuesta: se actualiza el último aviso
+    m = nuevo()
+    previo = aviso(m.procesar(Cara(t(0), "Ana", 0.99, "c1")))
+    d = m.procesar(Tick(t(180)))
+    a = aviso(d)
+    comprobar(a is not None and a.tag == previo.tag and a.mensaje == previo.mensaje and not a.suena and "/c1/" in a.clip and a.camaras
+              and a.destinatarios == previo.destinatarios, f"sin respuesta: el mismo aviso, en silencio y con los botones ({a})")
+    comprobar(de(TerminaVisita, d)[0].visita.estado == SIN_RESPUESTA, "y la visita termina igual")
+    m = nuevo()
+    m.procesar(Cara(t(0), "Ana", 0.99, "c1"))
+    m.procesar(AvisoQuitado(t(100), "ana", previo.tag))
+    m.procesar(AvisoQuitado(t(101), "luis", "visita-otra"))
+    comprobar(m.proximo_tick() == t(180), "quitar el aviso no alarga la visita")
+    comprobar(aviso(m.procesar(Tick(t(180)))).destinatarios == ("luis", "tableta"), "a quien ya lo quitó no le reaparece")
+    m = nuevo()
+    m.procesar(Cara(t(0), "Ana", 0.99, "c1"))
+    m.procesar(AvisoQuitado(t(5), "ana", previo.tag))
+    m.procesar(Timbre(t(10)))
+    comprobar("ana" in aviso(m.procesar(Tick(t(190)))).destinatarios, "salvo que después le llegara otro")
+    m = nuevo()
+    m.procesar(Cara(t(0), "Ana", 0.99, "c1"))
+    for q in MOVILES:
+        m.procesar(AvisoQuitado(t(5), q, previo.tag))
+    comprobar(de(Avisar, m.procesar(Tick(t(180)))) == [], "si nadie lo tiene, no se manda nada")
+    m = motor()
+    m.procesar(Timbre(t(0)))
+    comprobar(de(Avisar, m.procesar(Tick(t(180)))) == [], "sin clip ni panel configurado, tampoco")
+
+    # A quien pulsa ABRIR
+    m = nuevo()
+    m.procesar(Cara(t(0), "Ana", 0.99, "c1"))
+    m.procesar(Abrir(t(5), "ana", tag=previo.tag))
+    avisos = de(Avisar, m.procesar(Puerta(t(7), True)))
+    comprobar(len(avisos) == 2 and all("/c1/" in x.clip and x.camaras for x in avisos), "quien abre también los tiene")
+    m.procesar(Puerta(t(30), False))
+    m.procesar(Abrir(t(40), "ana", tag=previo.tag))
+    a = aviso(m.procesar(Puerta(t(42), True)))
+    comprobar("/c1/" in a.clip, "y si vuelve a abrir con la visita ya terminada, no los pierde")
+
+    ll = llamadas(Avisar("v", ("ana", "luis"), "Hola", "/img", False, "ABRIR / CERRAR", True, clip="/c.mp4", camaras="/p"), SALIDAS)
+    uris = [{"action": "URI", "title": "Ver clip", "uri": "/c.mp4"}, {"action": "URI", "title": "Cámaras", "uri": "/p"}]
+    comprobar(ll[0].datos["data"]["actions"] == [{"action": "ABRIR_PUERTA", "title": "ABRIR / CERRAR"}, *uris]
+              and ll[0].datos["data"]["alert_once"] is True, "ABRIR, Ver clip y Cámaras: los tres que caben en Android")
+    comprobar(ll[1].datos["data"]["actions"] == uris, "sin ABRIR, los otros dos")
+
+
+def test_traduccion_aviso_quitado():
+    print("\nTraducción: el aviso ya no está en el móvil")
+    comprobar(tr.aviso_deslizado(E, t(0), {"device_id": "app-ana", "tag": "visita-1"}, None) == [AvisoQuitado(t(0), "ana", "visita-1")],
+              "deslizado en el móvil")
+    comprobar(tr.aviso_deslizado(E, t(0), {"device_id": "otro", "tag": "visita-1"}, None) == [], "de otro aparato: nada")
+    av = {"mobile_app_ana": "ana"}
+    ll = {"domain": "notify", "service": "mobile_app_ana", "service_data": {"message": "clear_notification", "data": {"tag": "visita-1"}}}
+    comprobar(tr.aviso_retirado(av, t(0), ll) == [AvisoQuitado(t(0), "ana", "visita-1")], "retirado por una automatización")
+    comprobar(tr.aviso_retirado(av, t(0), {**ll, "service": "mobile_app_x"}) == [], "a otro móvil: nada")
+    comprobar(tr.aviso_retirado(av, t(0), {**ll, "service_data": {"message": "Hola", "data": {"tag": "visita-1"}}}) == []
+              and tr.aviso_retirado(av, t(0), {"domain": "light", "service": "turn_on"}) == [], "otras llamadas: nada")
 
 
 # ── Llamadas a HA ────────────────────────────────────────────────────

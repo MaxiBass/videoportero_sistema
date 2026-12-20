@@ -23,6 +23,7 @@ from .motor import (
     AperturaAutomatica,
     Atendido,
     Audio,
+    AvisoQuitado,
     Cara,
     Evento,
     Matricula,
@@ -153,6 +154,26 @@ def accion_aviso(e: Entradas, hora: datetime, datos: Mapping[str, Any], usuario:
     # Como la automatización: una respuesta vacía no guarda nada.
     nombre = " ".join(str(datos.get("reply_text") or "").split())
     return [RespuestaMatricula(hora, quien, matricula, nombre)] if nombre else []
+
+
+def aviso_deslizado(e: Entradas, hora: datetime, datos: Mapping[str, Any], usuario: str | None) -> list[Evento]:
+    """Un evento `mobile_app_notification_cleared`: alguien quita el aviso."""
+    aparato = str(datos.get("device_id") or datos.get("sourceDeviceID") or "")
+    quien = e.aparatos.get(aparato) or (e.usuarios.get(usuario) if usuario else None)
+    tag = str(datos.get("tag") or "")
+    return [AvisoQuitado(hora, quien, tag)] if quien and tag else []
+
+
+def aviso_retirado(avisos: Mapping[str, str], hora: datetime, llamada: Mapping[str, Any]) -> list[Evento]:
+    """Un evento `call_service`: algo retira un aviso con `clear_notification`
+    (por ejemplo, una automatización). `avisos`: servicio → dispositivo."""
+    quien = avisos.get(str(llamada.get("service") or "")) if llamada.get("domain") == "notify" else None
+    datos = llamada.get("service_data")
+    if quien is None or not isinstance(datos, Mapping) or datos.get("message") != "clear_notification":
+        return []
+    extra = datos.get("data")
+    tag = str(extra.get("tag") or "") if isinstance(extra, Mapping) else ""
+    return [AvisoQuitado(hora, quien, tag)] if tag else []
 
 
 def _matricula_del_aviso(datos: Mapping[str, Any]) -> str:

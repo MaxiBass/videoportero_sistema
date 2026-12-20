@@ -11,7 +11,8 @@
           "camara_frigate": "Cámara de Frigate para las caras",
           "umbral_cara": "Umbral de cara conocida",
           "vista_llamada": "Vista de llamada",
-          "personas": "Sensor de personas de Frigate"
+          "personas": "Sensor de personas de Frigate",
+          "panel_camaras": "Vista de cámaras"
         },
         "data_description": {
           "timbre": "El `binary_sensor` que se enciende al pulsar el timbre.",
@@ -20,7 +21,8 @@
           "camara_frigate": "Nombre de la cámara en Frigate. Vacío: no se usan caras.",
           "umbral_cara": "Una cara cuenta como conocida si su puntuación es mayor que esto.",
           "vista_llamada": "Parte de la ruta del panel de llamada. Entrar en él (sin `-ver`) cuenta como atender.",
-          "personas": "El que cuenta las personas en esa cámara (`sensor.<cámara>_person_count`). Con él, una cara solo empieza visita si Frigate ya cuenta una persona: evita las detecciones falsas."
+          "personas": "El que cuenta las personas en esa cámara (`sensor.<cámara>_person_count`). Con él, una cara solo empieza visita si Frigate ya cuenta una persona: evita las detecciones falsas.",
+          "panel_camaras": "Ruta que abre el botón «Cámaras» del aviso con el que se cierra la visita, por ejemplo `/panel/puerta`. Vacío: sin botón."
         }
       },
       "acciones": {
@@ -66,7 +68,8 @@
           "camara_frigate": "Cámara de Frigate para las caras",
           "umbral_cara": "Umbral de cara conocida",
           "vista_llamada": "Vista de llamada",
-          "personas": "Sensor de personas de Frigate"
+          "personas": "Sensor de personas de Frigate",
+          "panel_camaras": "Vista de cámaras"
         },
         "data_description": {
           "timbre": "El `binary_sensor` que se enciende al pulsar el timbre.",
@@ -75,7 +78,8 @@
           "camara_frigate": "Nombre de la cámara en Frigate. Vacío: no se usan caras.",
           "umbral_cara": "Una cara cuenta como conocida si su puntuación es mayor que esto.",
           "vista_llamada": "Parte de la ruta del panel de llamada. Entrar en él (sin `-ver`) cuenta como atender.",
-          "personas": "El que cuenta las personas en esa cámara (`sensor.<cámara>_person_count`). Con él, una cara solo empieza visita si Frigate ya cuenta una persona: evita las detecciones falsas."
+          "personas": "El que cuenta las personas en esa cámara (`sensor.<cámara>_person_count`). Con él, una cara solo empieza visita si Frigate ya cuenta una persona: evita las detecciones falsas.",
+          "panel_camaras": "Ruta que abre el botón «Cámaras» del aviso con el que se cierra la visita, por ejemplo `/panel/puerta`. Vacío: sin botón."
         }
       },
       "acciones": {

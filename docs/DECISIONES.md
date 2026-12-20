@@ -53,7 +53,7 @@ Así se puede comparar el motor con la automatización real sobre los mismos
 eventos (§8), y la parte de HA queda fina: suscribirse, llamar al motor y
 hacer las llamadas.
 
-## 4. Mismas reglas, y ocho cambios aprobados
+## 4. Mismas reglas, y nueve cambios aprobados
 
 Las reglas se portan una a una y los campos de `Visita` se llaman como las
 variables de la automatización. Resumen:
@@ -105,7 +105,8 @@ variables de la automatización. Resumen:
 
 Cambios aprobados por Maxi, y los únicos (los dos primeros el 03/10/2026,
 el tercero el 15/10/2026, el cuarto el 18/10/2026, del quinto al séptimo el
-03/12/2026 y el octavo el 12/12/2026, ya con la integración mandando):
+03/12/2026, el octavo el 12/12/2026 y el noveno el 20/12/2026, ya con la
+integración mandando):
 
 1. **Decir quién**: «Ana ha abierto la puerta» en vez de «Alguien ha abierto
    la puerta», y lo mismo al atender. Si el aparato no tiene dueño: «Han
@@ -199,6 +200,24 @@ el tercero el 15/10/2026, el cuarto el 18/10/2026, del quinto al séptimo el
    lo corta nada pero suena aunque el móvil esté en silencio. En casa,
    además, el aviso del buzón va sin sonido mientras hay una visita en curso
    (automatización aparte).
+9. **«Ver clip» y «Cámaras» en el aviso que cierra la visita** (v0.7.0;
+   pedido por Maxi el 20/12/2026). «Ver clip» abre la grabación del último
+   evento de Frigate de la visita (cara o matrícula) y «Cámaras», la «Vista
+   de cámaras» de las opciones (vacía, sin botón). Van solo en el aviso de
+   cierre, no en el primero, porque el clip no está completo hasta que acaba
+   el evento. El enlace es fijo: si se toca con la persona aún delante, se ve
+   lo grabado hasta ese momento. Sin evento de Frigate, o con una cara sin
+   persona confirmada, no hay «Ver clip». El id se guarda aparte de la foto,
+   porque un timbre la cambia por la de la cámara.
+   - Si nadie responde no había aviso de cierre: ahora, a los 3 minutos, el
+     último se repite igual (mismo texto y etiqueta, en silencio) con los
+     botones. No se manda a los móviles donde ya no está, porque
+     `alert_once` solo calla si el aviso sigue puesto: reaparecería, y
+     sonando. Se sabe por `mobile_app_notification_cleared` (deslizado, en
+     Android) y por las llamadas a `notify` con `clear_notification` (lo
+     retira una automatización).
+   - Quien contesta no los tiene: su aviso se retira (cambio 3). Quien abre
+     con ABRIR, sí, en su confirmación (cambio 6).
 
 Saber quién pulsó ABRIR es posible porque el evento del botón trae el
 `device_id` de la app y el usuario en el contexto (comprobado con los eventos

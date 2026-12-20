@@ -15,7 +15,7 @@ from datetime import datetime, timedelta
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import EVENT_HOMEASSISTANT_STOP, Platform
+from homeassistant.const import EVENT_CALL_SERVICE, EVENT_HOMEASSISTANT_STOP, Platform
 from homeassistant.core import CALLBACK_TYPE, Context, CoreState, Event, EventStateChangedData, HomeAssistant, callback
 from homeassistant.helpers import device_registry as dr, entity_registry as er, issue_registry as ir
 from homeassistant.helpers.dispatcher import async_dispatcher_send
@@ -29,7 +29,7 @@ from homeassistant.util import dt as dt_util
 from . import traduccion as tr
 from .configuracion import Casa, leer
 from .requisitos import revisar_requisitos
-from .const import DOMAIN, EVENTO_ACCION_AVISO, EVENTO_MATRICULA, SENAL_CAMBIO, TOPIC_CARAS
+from .const import DOMAIN, EVENTO_ACCION_AVISO, EVENTO_AVISO_QUITADO, EVENTO_MATRICULA, SENAL_CAMBIO, TOPIC_CARAS
 from .historial import Historial, visita_a_dict
 from .llamadas import Llamada, llamadas
 from .mensajes import matricula_guardada, matricula_no_guardada
@@ -257,6 +257,8 @@ class Sistema:
             self._quitar.append(async_track_state_change_event(self.hass, entidades, self._al_estado))
         self._quitar.append(self.hass.bus.async_listen(EVENTO_MATRICULA, self._al_matricula))
         self._quitar.append(self.hass.bus.async_listen(EVENTO_ACCION_AVISO, self._al_accion))
+        self._quitar.append(self.hass.bus.async_listen(EVENTO_AVISO_QUITADO, self._al_quitar_aviso))
+        self._quitar.append(self.hass.bus.async_listen(EVENT_CALL_SERVICE, self._al_llamar_servicio))
         self._quitar.append(async_track_time_interval(self.hass, self._al_revisar_requisitos, timedelta(minutes=30)))
         if e.camara_caras:
             await self._suscribir_caras()
@@ -330,6 +332,14 @@ class Sistema:
     @callback
     def _al_accion(self, evento: Event) -> None:
         self._procesar(tr.accion_aviso(self.casa.entradas, self._hora(evento), evento.data, evento.context.user_id))
+
+    @callback
+    def _al_quitar_aviso(self, evento: Event) -> None:
+        self._procesar(tr.aviso_deslizado(self.casa.entradas, self._hora(evento), evento.data, evento.context.user_id))
+
+    @callback
+    def _al_llamar_servicio(self, evento: Event) -> None:
+        self._procesar(tr.aviso_retirado(self.casa.avisos, self._hora(evento), evento.data))
 
     @callback
     def _al_mqtt(self, mensaje: Any) -> None:

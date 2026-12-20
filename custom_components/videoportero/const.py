@@ -14,6 +14,7 @@ CONF_CAMARA_FRIGATE = "camara_frigate"
 CONF_PERSONAS = "personas"  # sensor de Frigate: personas en la cámara
 CONF_UMBRAL_CARA = "umbral_cara"
 CONF_VISTA_LLAMADA = "vista_llamada"
+CONF_PANEL_CAMARAS = "panel_camaras"  # vista del botón «Cámaras»
 
 # Opciones de la entrada: lo que hay hoy en casa (ayudantes y scripts que la
 # integración sigue usando hasta la fase 3)
@@ -46,6 +47,7 @@ DEFECTO_VISTA_LLAMADA = "videoportero"
 TOPIC_CARAS = "frigate/tracked_object_update"
 EVENTO_MATRICULA = "matriculas_detectada"
 EVENTO_ACCION_AVISO = "mobile_app_notification_action"
+EVENTO_AVISO_QUITADO = "mobile_app_notification_cleared"  # deslizado en el móvil (Android)
 
 # Acciones de los avisos (`mobile_app_notification_action`). Las usan
 # llamadas.py, que las pone en los avisos, y traduccion.py, que las reconoce.

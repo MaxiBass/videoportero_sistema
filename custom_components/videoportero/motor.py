@@ -35,7 +35,7 @@ dice cuándo hay que mandar un `Tick` para cerrar visitas o borrar el banner.
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 from typing import Any, Union
 
@@ -124,6 +124,11 @@ class Ajustes:
     repetir_nombre: timedelta = timedelta(minutes=10)
     imagen_camara: str = "/api/camera_proxy/camera.videoportero"
     imagen_frigate: str = "/api/frigate/notifications/{}/snapshot.jpg"
+    # Botones del aviso con el que se cierra la visita (cambio aprobado 9,
+    # DECISIONES §4): el clip del evento de Frigate y la vista de cámaras.
+    # Vacío: sin ese botón.
+    clip_frigate: str = "/api/frigate/notifications/{}/clip.mp4"
+    panel_camaras: str = ""
 
 
 # ── Eventos (entrada) ────────────────────────────────────────────────
@@ -219,11 +224,21 @@ class RespuestaMatricula:
 
 
 @dataclass(frozen=True)
+class AvisoQuitado:
+    """El aviso `tag` ya no está en el móvil `quien`: lo ha deslizado, o lo ha
+    retirado algo de fuera de la integración (una automatización)."""
+
+    hora: datetime
+    quien: str
+    tag: str
+
+
+@dataclass(frozen=True)
 class Tick:
     hora: datetime
 
 
-Evento = Union[Timbre, Puerta, Cara, Matricula, Atendido, Abrir, AperturaAutomatica, Audio, RespuestaMatricula, Tick]
+Evento = Union[Timbre, Puerta, Cara, Matricula, Atendido, Abrir, AperturaAutomatica, Audio, RespuestaMatricula, AvisoQuitado, Tick]
 
 
 # ── Decisiones (salida) ──────────────────────────────────────────────
@@ -248,6 +263,9 @@ class Avisar:
     suena: bool  # el primero de la visita y los timbres de `resonar_timbre`; el resto, en silencio
     boton: str
     cierre: bool  # es el aviso de que alguien ha atendido
+    # Rutas de los botones «Ver clip» y «Cámaras»; solo al cerrar la visita
+    clip: str = ""
+    camaras: str = ""
 
 
 @dataclass(frozen=True)
@@ -359,6 +377,12 @@ class Visita:
     caras: list[str] = field(default_factory=list)
     timbres: list[datetime] = field(default_factory=list)
     avisos: int = 0
+    # El último evento de Frigate de la visita, para el clip. Aparte de
+    # `imagen`, que un timbre cambia por la de la cámara.
+    frigate_id: str = ""
+    ultimo_aviso: Avisar | None = None
+    # Dispositivos que ya no tienen el aviso (ver AvisoQuitado)
+    quitados: set[str] = field(default_factory=set)
     # Dispositivos a los que ya se les retiró el aviso por contestar
     retirados: set[str] = field(default_factory=set)
 
@@ -449,6 +473,9 @@ class Motor:
             self.apertura_automatica = ev.activa
         elif isinstance(ev, RespuestaMatricula):
             self._respuesta_matricula(ev, salida)
+        elif isinstance(ev, AvisoQuitado):
+            if self.visita is not None and self.visita.tag == ev.tag:
+                self.visita.quitados.add(ev.quien)
         elif isinstance(ev, Audio):
             self.hablando = ev.encendido
             self.audio_cambio = ev.hora
@@ -619,17 +646,21 @@ class Motor:
                 and d.id != v.dispositivo_atendio
                 and (d.aviso_cierre or not v.atendida)
             )
-            salida.append(
-                Avisar(
-                    tag=v.tag,
-                    destinatarios=destinatarios,
-                    mensaje=mensaje(v, ev.hora, quien),
-                    imagen=v.imagen,
-                    suena=suena,
-                    boton=boton(v),
-                    cierre=v.atendida,
-                )
+            v.ultimo_aviso = Avisar(
+                tag=v.tag,
+                destinatarios=destinatarios,
+                mensaje=mensaje(v, ev.hora, quien),
+                imagen=v.imagen,
+                suena=suena,
+                boton=boton(v),
+                cierre=v.atendida,
+                # El clip no está completo hasta que acaba el evento: los
+                # botones van solo en el aviso que cierra la visita.
+                clip=self._clip(v) if fin else "",
+                camaras=self.ajustes.panel_camaras if fin else "",
             )
+            salida.append(v.ultimo_aviso)
+            v.quitados.difference_update(destinatarios)  # vuelven a tenerlo
             v.primera_notif_enviada = True
             v.avisos += 1
 
@@ -661,6 +692,9 @@ class Motor:
             return
         # El aviso que pulsó; iOS y macOS no devuelven la etiqueta.
         tag = abrir.tag or (v or self.visita or self._anterior or Visita("visita-puerta", hora, "", "")).tag
+        # La visita de ese aviso, aunque terminara antes: al sustituirlo no
+        # debe perder el botón del clip.
+        suya = next((x for x in (v, self._anterior) if x is not None and x.tag == tag), None)
         salida.append(
             Avisar(
                 tag=tag,
@@ -670,8 +704,26 @@ class Motor:
                 suena=False,
                 boton=BOTON_ABRIR_CERRAR,
                 cierre=True,
+                clip=self._clip(suya) if suya is not None else "",
+                camaras=self.ajustes.panel_camaras,
             )
         )
+
+    def _clip(self, v: Visita) -> str:
+        if not v.frigate_id or not self.ajustes.clip_frigate:
+            return ""
+        return self.ajustes.clip_frigate.format(v.frigate_id)
+
+    def _cerrar_sin_respuesta(self, v: Visita, salida: list[Decision]) -> None:
+        """Nadie atendió: el último aviso se repite igual y en silencio, ya con
+        los botones. Donde ya no está no se manda: reaparecería, y sonando,
+        porque `alert_once` solo calla si el aviso sigue puesto."""
+        previo, clip, camaras = v.ultimo_aviso, self._clip(v), self.ajustes.panel_camaras
+        if previo is None or not (clip or camaras):
+            return
+        destinatarios = tuple(i for i in previo.destinatarios if i in self.dispositivos and i not in v.quitados)
+        if destinatarios:
+            salida.append(replace(previo, destinatarios=destinatarios, suena=False, clip=clip, camaras=camaras))
 
     def _foto(self, frigate_id: Any) -> str:
         # La plantilla de la automatización escribe el id tal cual, falte o no.
@@ -736,6 +788,7 @@ class Motor:
         v.imagen = self._foto(d.get("frigate_id"))
         v.matriculas.append(placa)
         frigate_id = str(d.get("frigate_id") or "")
+        v.frigate_id = frigate_id or v.frigate_id
 
         # El mismo coche leído mejor: se retira la petición de nombre anterior,
         # para que no se guarde nunca la primera lectura errónea.
@@ -765,6 +818,9 @@ class Motor:
         return False  # ignorada u otro tipo: nada
 
     def _cara(self, v: Visita, ev: Cara) -> bool:
+        # Sin persona confirmada puede ser una detección falsa: sin clip.
+        if ev.confirmada and ev.id:
+            v.frigate_id = ev.id
         nombre = ev.nombre or ""
         mismo_objeto = (ev.id or "") == v.cara_evento
         conocida = ev.score > self.ajustes.umbral_cara and nombre != ""
@@ -798,6 +854,7 @@ class Motor:
             v.estado = ABIERTA
         else:
             v.estado = SIN_RESPUESTA
+            self._cerrar_sin_respuesta(v, salida)
         self.visita = None
         self._anterior = v
         salida.append(TerminaVisita(v))
