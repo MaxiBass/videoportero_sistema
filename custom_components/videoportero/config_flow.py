@@ -51,6 +51,7 @@ from .const import (
     CONF_TIMBRE,
     CONF_UMBRAL_CARA,
     CONF_VISTA,
+    CONF_VISTA_CLIP,
     CONF_VISTA_LLAMADA,
     DEFECTO_UMBRAL_CARA,
     DEFECTO_VISTA_LLAMADA,
@@ -85,6 +86,7 @@ def esquema_videoportero(a: Mapping[str, Any]) -> vol.Schema:
                 CONF_VISTA_LLAMADA, default=a.get(CONF_VISTA_LLAMADA, DEFECTO_VISTA_LLAMADA)
             ): selector.TextSelector(),
             _opcional(CONF_PANEL_CAMARAS, a): selector.TextSelector(),
+            _opcional(CONF_VISTA_CLIP, a): selector.TextSelector(),
         }
     )
 

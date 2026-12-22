@@ -717,7 +717,9 @@ class Motor:
     def _clip(self, v: Visita) -> str:
         if not v.frigate_id or not self.ajustes.clip_frigate:
             return ""
-        return self.ajustes.clip_frigate.format(v.frigate_id)
+        # `replace` y no `format`: la ruta puede venir de las opciones, y una
+        # llave suelta no debe impedir que se cierre la visita.
+        return self.ajustes.clip_frigate.replace("{}", v.frigate_id)
 
     def _cerrar_sin_respuesta(self, v: Visita, salida: list[Decision]) -> None:
         """Nadie atendió: el último aviso se repite igual y en silencio, ya con

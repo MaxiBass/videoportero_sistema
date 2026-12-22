@@ -45,6 +45,7 @@ from .const import (
     CONF_TIMBRE,
     CONF_UMBRAL_CARA,
     CONF_VISTA,
+    CONF_VISTA_CLIP,
     CONF_VISTA_LLAMADA,
     DEFECTO_UMBRAL_CARA,
     DEFECTO_VISTA_LLAMADA,
@@ -180,11 +181,17 @@ def leer(hass: HomeAssistant, entrada: ConfigEntry) -> Casa:
     # El nombre de la cámara en la ruta es opcional para Frigate, y da igual
     # que el evento sea de otra: manda el id.
     camara_frigate = quote(o.get(CONF_CAMARA_FRIGATE) or "", safe="")
+    # Con «Vista del clip», «Ver clip» abre una página de HA con el evento en
+    # la dirección: la app de Android no abre bien un enlace directo al vídeo.
+    if vista_clip := (o.get(CONF_VISTA_CLIP) or "").strip():
+        clip = f"{vista_clip}{'&' if '?' in vista_clip else '?'}id={{}}"
+    else:
+        clip = "/api/frigate/notifications/{}/" + (f"{camara_frigate}/" if camara_frigate else "") + "clip.mp4"
     ajustes = Ajustes(
         umbral_cara=float(o.get(CONF_UMBRAL_CARA, DEFECTO_UMBRAL_CARA)),
         imagen_camara=f"/api/camera_proxy/{camara}" if camara else "",
         ventana_abrir=timedelta(seconds=60),
-        clip_frigate="/api/frigate/notifications/{}/" + (f"{camara_frigate}/" if camara_frigate else "") + "clip.mp4",
+        clip_frigate=clip,
         panel_camaras=(o.get(CONF_PANEL_CAMARAS) or "").strip(),
     )
     entradas = Entradas(

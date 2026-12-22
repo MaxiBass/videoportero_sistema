@@ -12,7 +12,8 @@
           "umbral_cara": "Umbral de cara conocida",
           "vista_llamada": "Vista de llamada",
           "personas": "Frigate person count sensor",
-          "panel_camaras": "Vista de cámaras"
+          "panel_camaras": "Vista de cámaras",
+          "vista_clip": "Vista del clip"
         },
         "data_description": {
           "timbre": "El `binary_sensor` que se enciende al pulsar el timbre.",
@@ -22,7 +23,8 @@
           "umbral_cara": "Una cara cuenta como conocida si su puntuación es mayor que esto.",
           "vista_llamada": "Parte de la ruta del panel de llamada. Entrar en él (sin `-ver`) cuenta como atender.",
           "personas": "Counts the people on that camera (`sensor.<camera>_person_count`). With it, a face only starts a visit if Frigate already counts a person, which avoids false detections.",
-          "panel_camaras": "Path opened by the «Cámaras» button of the notification that closes the visit, for example `/panel/puerta`. Empty: no button."
+          "panel_camaras": "Path opened by the «Cámaras» button of the notification that closes the visit, for example `/panel/puerta`. Empty: no button.",
+          "vista_clip": "Path of the Home Assistant view that shows the clip when «Ver clip» is pressed, for example `/panel/clip?kiosk`. `id=` with the Frigate event is added to it; the card to put in that view is in the README. Empty: the button links straight to the video, and the Android app may show a connection error."
         }
       },
       "acciones": {
@@ -69,7 +71,8 @@
           "umbral_cara": "Umbral de cara conocida",
           "vista_llamada": "Vista de llamada",
           "personas": "Frigate person count sensor",
-          "panel_camaras": "Vista de cámaras"
+          "panel_camaras": "Vista de cámaras",
+          "vista_clip": "Vista del clip"
         },
         "data_description": {
           "timbre": "El `binary_sensor` que se enciende al pulsar el timbre.",
@@ -79,7 +82,8 @@
           "umbral_cara": "Una cara cuenta como conocida si su puntuación es mayor que esto.",
           "vista_llamada": "Parte de la ruta del panel de llamada. Entrar en él (sin `-ver`) cuenta como atender.",
           "personas": "Counts the people on that camera (`sensor.<camera>_person_count`). With it, a face only starts a visit if Frigate already counts a person, which avoids false detections.",
-          "panel_camaras": "Path opened by the «Cámaras» button of the notification that closes the visit, for example `/panel/puerta`. Empty: no button."
+          "panel_camaras": "Path opened by the «Cámaras» button of the notification that closes the visit, for example `/panel/puerta`. Empty: no button.",
+          "vista_clip": "Path of the Home Assistant view that shows the clip when «Ver clip» is pressed, for example `/panel/clip?kiosk`. `id=` with the Frigate event is added to it; the card to put in that view is in the README. Empty: the button links straight to the video, and the Android app may show a connection error."
         }
       },
       "acciones": {

@@ -47,6 +47,73 @@ hoy en casa», que sale al pulsar Enviar en la primera.
 «Ver clip» (la grabación de Frigate, si la visita tiene un evento suyo) y
 «Cámaras» (la «Vista de cámaras» de Configurar; vacía, sin botón).
 
+### Que «Ver clip» se abra dentro de la app
+
+Un enlace directo al vídeo no se abre bien en la app de Android: hasta la
+2026.12.3 da un error de conexión, y las siguientes lo abrirán en el navegador.
+Para verlo dentro de la app, el botón puede abrir una vista de Home Assistant
+que enseña ese clip:
+
+1. Crea una vista de tipo «Panel (una tarjeta)», por ejemplo `/panel/clip`,
+   con esta tarjeta (necesita
+   [button-card](https://github.com/custom-cards/button-card)):
+
+```yaml
+type: custom:button-card
+show_icon: false
+show_name: false
+show_label: true
+update_timer: 1s
+tap_action:
+  action: none
+hold_action:
+  action: none
+double_tap_action:
+  action: none
+label: |
+  [[[
+    const id = new URLSearchParams(window.location.search).get('id') || '';
+    if (!/^[0-9.]+-[0-9a-z]+$/i.test(id)) return 'Falta el clip que hay que enseñar';
+    const ruta = `/api/frigate/notifications/${id}/`;
+    // button-card cancela los toques: sin esto, al tocar no salen la pausa ni la barra
+    const suelta = 'event.stopPropagation()';
+    return `<video poster="${ruta}snapshot.jpg" controls autoplay muted playsinline
+      ontouchstart="${suelta}" ontouchmove="${suelta}" ontouchend="${suelta}" onmousedown="${suelta}" onclick="${suelta}"
+      style="display: block; width: 100%; height: 100%; object-fit: contain;">
+      <source src="${ruta}master.m3u8" type="application/vnd.apple.mpegurl">
+      <source src="${ruta}clip.mp4" type="video/mp4" onerror="this.parentElement.replaceWith('Este clip ya no está guardado')">
+      </video>`;
+  ]]]
+styles:
+  card:
+    - height: 100svh
+    - padding: '0'
+    - border: none
+    - border-radius: '0'
+    - box-shadow: none
+    - background: '#000'
+    - color: '#fff'
+    - pointer-events: auto
+  grid:
+    - grid-template-areas: '"l"'
+    - grid-template-columns: 1fr
+    - grid-template-rows: 1fr
+    - height: 100%
+  label:
+    - width: 100%
+    - height: 100%
+    - padding: '0'
+    - white-space: normal
+    - align-content: center
+```
+
+2. En Configurar, primera pantalla, pon su ruta en «Vista del clip»:
+   `/panel/clip`, o `/panel/clip?kiosk` si usas kiosk-mode. La integración le
+   añade `id=` con el evento de Frigate.
+
+La misma vista sirve para otros avisos de Frigate: enlaza a
+`/panel/clip?id=<evento>`.
+
 ## Instalación
 
 1. HACS → Repositorios personalizados → este repositorio, categoría

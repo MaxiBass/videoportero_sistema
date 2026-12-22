@@ -445,10 +445,12 @@ async def recorrido(directorio: Path) -> None:
         r = await hass.config_entries.options.async_init(entrada.entry_id)
         r = await hass.config_entries.options.async_configure(r["flow_id"], {
             "timbre": "binary_sensor.timbre", "puerta": "binary_sensor.puerta", "umbral_cara": 0.9,
-            "vista_llamada": "videoportero"})
+            "vista_llamada": "videoportero", "vista_clip": " /panel/clip?kiosk "})
         r = await hass.config_entries.options.async_configure(r["flow_id"], {})
         await hass.async_block_till_done()
         comprobar(sistema.motor.ajustes.umbral_cara == 0.9, "las opciones se aplican sin reiniciar")
+        comprobar(sistema.motor.ajustes.clip_frigate == "/panel/clip?kiosk&id={}",
+                  f"«Vista del clip»: «Ver clip» abre esa vista con el evento ({sistema.motor.ajustes.clip_frigate})")
         comprobar(not sistema.casa.salidas.banner, "lo que se deja vacío desaparece")
         hass.states.async_set("binary_sensor.timbre", "off")
         hass.states.async_set("binary_sensor.timbre", "on")
@@ -461,7 +463,7 @@ async def recorrido(directorio: Path) -> None:
                     "marca_audio": "input_text.marca", "banner": "input_text.banner", "al_empezar": ["script.zoom"],
                     "silenciar": "script.silencia", "al_timbre": ["script.foto"]}
         videoportero = {"timbre": "binary_sensor.timbre", "puerta": "binary_sensor.puerta", "umbral_cara": 0.95,
-                        "vista_llamada": "videoportero"}
+                        "vista_llamada": "videoportero", "vista_clip": "/panel/clip"}
         sistema._procesar([Tick(sistema.motor.visita.ultimo_evento + _td(minutes=4))])
         hass.states.async_set("binary_sensor.timbre", "off")
         r = await hass.config_entries.options.async_init(entrada.entry_id)
@@ -470,6 +472,7 @@ async def recorrido(directorio: Path) -> None:
         await hass.async_block_till_done()
         comprobar(r["type"] == "create_entry" and sistema.casa.salidas.abrir_boton == "script.abrir",
                   "(vuelven las acciones a las opciones)")
+        comprobar(sistema.motor.ajustes.clip_frigate == "/panel/clip?id={}", "y si la ruta no lleva parámetros, empieza por «?»")
         llamadas_hechas.clear()
         hass.bus.async_fire("mobile_app_notification_action", {"action": "ABRIR_PUERTA", "device_id": "app-ana", "tag": "x"})
         await hass.async_block_till_done()

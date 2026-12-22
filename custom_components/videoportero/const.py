@@ -15,6 +15,7 @@ CONF_PERSONAS = "personas"  # sensor de Frigate: personas en la cámara
 CONF_UMBRAL_CARA = "umbral_cara"
 CONF_VISTA_LLAMADA = "vista_llamada"
 CONF_PANEL_CAMARAS = "panel_camaras"  # vista del botón «Cámaras»
+CONF_VISTA_CLIP = "vista_clip"  # vista que enseña el clip de «Ver clip»
 
 # Opciones de la entrada: lo que hay hoy en casa (ayudantes y scripts que la
 # integración sigue usando hasta la fase 3)

@@ -218,6 +218,8 @@ integración mandando):
      retira una automatización).
    - Quien contesta no los tiene: su aviso se retira (cambio 3). Quien abre
      con ABRIR, sí, en su confirmación (cambio 6).
+   - Desde la v0.9.0, «Ver clip» puede abrir una vista de HA en vez del vídeo
+     directo («Vista del clip», al final de este documento).
 10. **Un aviso quitado no vuelve por una novedad muda** (v0.8.0; defecto de la
    auditoría del 22/12/2026, que Maxi mandó arreglar). El cambio 9 ya lo
    evitaba al cerrar sin respuesta; ahora tampoco lo devuelven una cara, una
@@ -641,3 +643,29 @@ el recorrido de cada evento.
 - Los textos dicen que un coche necesita «avisar» además de «abrir».
 - Se dejan como están, por decisión de Maxi, que ABRIR no mire si la puerta ya
   está abierta y que «He abierto la puerta» se diga al mandar la orden.
+
+## «Ver clip» dentro de la app (v0.9.0, 23/12/2026)
+
+Al pulsar «Ver clip», la app de Android decía «No se ha podido conectar con
+Home Assistant». El enlace iba directo al mp4: la app lo abre en su ventana de
+HA y espera 10 s a que conteste el frontend, y un vídeo no contesta. Es un
+fallo de la app desde la 2026.7.2
+([home-assistant/android#7380](https://github.com/home-assistant/android/issues/7380)),
+corregido después de la 2026.12.3; aun corregida, abrirá el vídeo en el
+navegador, y Maxi lo quiere dentro de la app.
+
+- **Opción nueva «Vista del clip»**: la ruta de una vista de HA, a la que la
+  integración añade `id=` con el evento. Es una página del frontend, así que
+  la app la abre sin error, y enseña el clip de esa visita. La tarjeta está en
+  el README. Vacía, el enlace va directo al mp4, como antes.
+- La tarjeta pide primero la lista HLS del evento (`master.m3u8`, por la misma
+  ruta de avisos de la integración de Frigate): sabe cuánto dura y deja ir
+  adelante y atrás. El mp4 llega de corrido y no deja; queda de reserva.
+- button-card cancela los toques de lo que lleva dentro, y el vídeo no
+  enseñaba sus controles. Por eso el vídeo para esos eventos antes de que le
+  lleguen. Con ratón no se nota: hay que probarlo con el dedo.
+- El evento se mete en la ruta con `replace` y no con `format`: la ruta la
+  escribe el usuario, y una llave suelta habría impedido cerrar la visita.
+- Descartado: el enlace con la dirección completa de fuera (funciona, pero en
+  el navegador) y abrir la vista de cámaras en su último clip (no siempre es
+  el de la visita).

@@ -585,6 +585,16 @@ def test_clip_y_camaras():
     comprobar(a.clip == "/clip/c1/Portal/clip.mp4" and a.camaras == "/panel/puerta" and not a.suena and a.tag == "visita-20261003100000",
               f"al atender sí, del evento de la cara aunque el timbre cambiara la foto ({a})")
 
+    # «Vista del clip» (v0.9.0): el evento va en la dirección de una vista de HA
+    m = Motor(TODOS, Ajustes(clip_frigate="/panel/clip?kiosk&id={}"))
+    m.procesar(Cara(t(0), "Ana", 0.99, "1790000000.123-ab1cd2"))
+    comprobar(aviso(m.procesar(Atendido(t(8), "luis", POR_APP))).clip == "/panel/clip?kiosk&id=1790000000.123-ab1cd2",
+              "con una vista para el clip, el evento va en su dirección")
+    m = Motor(TODOS, Ajustes(clip_frigate="/panel/{mal?id={}"))
+    m.procesar(Cara(t(0), "Ana", 0.99, "c1"))
+    d = m.procesar(Atendido(t(8), "luis", POR_APP))
+    comprobar(aviso(d).clip == "/panel/{mal?id=c1" and de(TerminaVisita, d), "una llave suelta en la ruta no impide cerrar la visita")
+
     m = nuevo()
     m.procesar(Timbre(t(0)))
     a = aviso(m.procesar(Atendido(t(8), "luis", POR_APP)))
