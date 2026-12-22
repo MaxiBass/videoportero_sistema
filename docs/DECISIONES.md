@@ -522,8 +522,11 @@ se quedaba en los demás (el Mac) aunque la matrícula ya estuviera guardada, y
 un móvil nuevo con «pedir nombre» no se enteraba de nada. Ahora lo hace la
 integración, que es quien manda el aviso y sabe a quién y con qué etiqueta.
 
-- **«Escribir nombre»:** guarda con `matriculas.guardar`, con avisar y abrir,
-  como la automatización. Si va bien, quita la pregunta de los demás
+- **«Escribir nombre»:** guarda con `matriculas.guardar`. Una matrícula nueva
+  queda con avisar y abrir, como con la automatización, porque es lo que pone
+  Matrículas por defecto. Desde la v0.7.1 no se le mandan los permisos: si
+  alguien la había registrado ya en el panel con «no abre» y otro contestaba
+  después la pregunta, la pasaba a «abre» sin decirlo. Si va bien, quita la pregunta de los demás
   dispositivos y a quien contestó se la sustituye por «✅ Matrícula guardada»,
   que se borra a los 5 s. Si falla, se lo dice con un aviso aparte que no se
   borra solo («⚠️ No se pudo guardar la matrícula», con el motivo) y la

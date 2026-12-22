@@ -466,15 +466,16 @@ class Sistema:
         self._avisar_cambio()
 
     async def _guardar_matricula(self, d: GuardarMatricula) -> None:
-        """Guarda en Matrículas (con avisar y abrir, como la automatización que
-        lo hacía). Bien: se quita la pregunta a los demás y se confirma a quien
+        """Guarda en Matrículas. Sin decirle los permisos: a una nueva le pone
+        avisar y abrir, y a una ya registrada le respeta los que tenga, porque
+        la pregunta puede contestarse tarde (DECISIONES §15). Bien: se quita la pregunta a los demás y se confirma a quien
         contestó. Mal: se le avisa y la pregunta sigue donde estaba."""
         try:
             async with asyncio.timeout(ESPERA_LLAMADA):
                 await self.hass.services.async_call(
                     "matriculas",
                     "guardar",
-                    {"matricula": d.matricula, "nombre": d.nombre, "avisar": True, "abrir": True},
+                    {"matricula": d.matricula, "nombre": d.nombre},
                     blocking=True,
                     context=Context(),
                 )
