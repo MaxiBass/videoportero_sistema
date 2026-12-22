@@ -24,6 +24,7 @@ from homeassistant.helpers.event import (
     async_track_state_change_event,
     async_track_time_interval,
 )
+from homeassistant.helpers.start import async_at_started
 from homeassistant.util import dt as dt_util
 
 from . import traduccion as tr
@@ -165,6 +166,7 @@ class Sistema:
         # Cambiar la configuración desuscribe y vuelve a suscribir con una
         # espera en medio (MQTT): dos cambios seguidos no deben solaparse.
         self._candado = asyncio.Lock()
+        self._faltan_caras = False  # MQTT no estaba listo: se reintenta
         self.descartadas = 0
         self.hechas = 0
         self.fallidas = 0
@@ -178,7 +180,10 @@ class Sistema:
         self._estado_inicial()
         async with self._candado:
             await self._suscribir()
-        revisar_requisitos(self.hass, self.entry)
+        self._revisar()
+
+    def _revisar(self) -> None:
+        revisar_requisitos(self.hass, self.entry, self._faltan_caras)
 
     def _leer(self, entidad: str) -> str | None:
         estado = self.hass.states.get(entidad) if entidad else None
@@ -202,6 +207,20 @@ class Sistema:
             self.motor.banner_hasta = dt_util.as_local(banner.last_changed) + self.casa.ajustes.banner
             self._programar_tick()
 
+    def _releer(self, antes: tr.Entradas) -> None:
+        """Lo que se ha cambiado en las opciones se lee ya, sin esperar a que
+        se mueva: quitar el interruptor de apertura automática la apaga."""
+        e = self.casa.entradas
+        if e.puerta != antes.puerta:
+            self.motor.puerta_abierta = {"on": True, "off": False}.get(self._leer(e.puerta) or "")
+            self.motor.puerta_conocida = self.motor.puerta_abierta
+            self.motor.puerta_cambio = self._cambio(e.puerta)
+        if e.apertura_automatica != antes.apertura_automatica:
+            self.motor.apertura_automatica = self._leer(e.apertura_automatica) == "on"
+        if e.audio != antes.audio:
+            self.motor.hablando = self._leer(e.audio) == "on"
+            self.motor.audio_cambio = self._cambio(e.audio)
+
     def _cambio(self, entidad: str) -> datetime | None:
         """El `last_changed` de la entidad, solo si es un cambio de verdad.
 
@@ -219,13 +238,15 @@ class Sistema:
 
     async def cambiar_configuracion(self) -> None:
         async with self._candado:
+            antes = self.casa.entradas
             self.casa = leer(self.hass, self.entry)
             self.motor.ajustes = self.casa.ajustes
+            self._releer(antes)
             self.motor.cambiar_dispositivos(self.casa.dispositivos)
             self._desuscribir()
             await self._suscribir()
         self._cambiar_interruptores()
-        revisar_requisitos(self.hass, self.entry)
+        self._revisar()
         self._avisar_cambio()
 
     def _cambiar_interruptores(self) -> None:
@@ -241,7 +262,17 @@ class Sistema:
 
     @callback
     def _al_revisar_requisitos(self, _ahora_o_evento: Any) -> None:
-        revisar_requisitos(self.hass, self.entry)
+        self._revisar()
+        if self._faltan_caras:
+            self.entry.async_create_background_task(
+                self.hass, self._reintentar_caras(), "videoportero: reintentar MQTT"
+            )
+
+    async def _reintentar_caras(self) -> None:
+        async with self._candado:
+            if self._faltan_caras:
+                await self._suscribir_caras()
+        self._revisar()
 
     @callback
     def poner_avisos(self, ident: str, encendido: bool) -> None:
@@ -260,6 +291,10 @@ class Sistema:
         self._quitar.append(self.hass.bus.async_listen(EVENTO_AVISO_QUITADO, self._al_quitar_aviso))
         self._quitar.append(self.hass.bus.async_listen(EVENT_CALL_SERVICE, self._al_llamar_servicio))
         self._quitar.append(async_track_time_interval(self.hass, self._al_revisar_requisitos, timedelta(minutes=30)))
+        # Al terminar de arrancar HA (o ya, si está en marcha): antes puede
+        # faltar algo que aún no ha cargado.
+        self._quitar.append(async_at_started(self.hass, self._al_revisar_requisitos))
+        self._faltan_caras = False
         if e.camara_caras:
             await self._suscribir_caras()
 
@@ -269,8 +304,11 @@ class Sistema:
         # Espera a que MQTT termine de arrancar (no a que conecte); False si no
         # está configurado o no arranca a tiempo.
         if not await mqtt.async_wait_for_mqtt_client(self.hass):
-            _LOGGER.warning("MQTT no está disponible: no llegarán las caras de Frigate")
+            if not self._faltan_caras:
+                _LOGGER.warning("MQTT no está disponible: no llegarán las caras de Frigate. Se reintenta cada media hora")
+            self._faltan_caras = True
             return
+        self._faltan_caras = False
         self._quitar.append(await mqtt.async_subscribe(self.hass, TOPIC_CARAS, self._al_mqtt))
 
     def _desuscribir(self) -> None:
@@ -376,7 +414,11 @@ class Sistema:
             self._avisar_cambio()
 
     def _aplicar(self, decisiones: list[Decision]) -> None:
-        """Encola las llamadas de cada decisión y apunta lo que cambia."""
+        """Encola las llamadas de cada decisión y apunta lo que cambia.
+
+        Primero se apunta: `_encolar` actualiza el sensor, y al atender
+        pasaba un instante por «sin visita»."""
+        hacer: list[tuple[Llamada, Context]] = []
         for d in decisiones:
             if isinstance(d, GuardarMatricula):
                 self.entry.async_create_background_task(
@@ -384,8 +426,7 @@ class Sistema:
                 )
                 continue
             contexto = Context()
-            for ll in llamadas(d, self.casa.salidas, self.apagados):
-                self._encolar(ll, contexto)
+            hacer += [(ll, contexto) for ll in llamadas(d, self.casa.salidas, self.apagados)]
         for d in decisiones:
             _LOGGER.debug("Decisión: %s", d)
             if isinstance(d, TerminaVisita):
@@ -401,6 +442,8 @@ class Sistema:
                 # esta termina sin respuesta, el sensor no vuelve al anterior.
                 self.banner = ""
                 self._terminada = None
+        for ll, contexto in hacer:
+            self._encolar(ll, contexto)
 
     def _encolar(self, ll: Llamada, contexto: Context) -> None:
         """En orden por destino y en paralelo entre destinos.

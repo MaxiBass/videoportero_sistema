@@ -45,7 +45,7 @@
           "silenciar": "Se lanza al empezar la visita, salvo que alguien esté hablando por el videoportero: así no se corta una conversación.",
           "abrir_boton": "Lo que se enciende al pulsar ABRIR en un aviso del móvil. Abre siempre, también desde avisos de visitas antiguas.",
           "abrir_automatica": "Lo que se enciende para que la puerta se abra sola, cuando el interruptor de apertura automática está encendido.",
-          "apertura_automatica": "Encendido, la puerta se abre sola una vez por visita con el timbre, una cara conocida o un coche con «abrir» en Matrículas, si está cerrada y nadie ha atendido aún. Apagado, nunca se abre sola, tampoco a esos coches.",
+          "apertura_automatica": "Encendido, la puerta se abre sola una vez por visita con el timbre, una cara conocida o un coche con «avisar» y «abrir» en Matrículas, si está cerrada y nadie ha atendido aún. Apagado, nunca se abre sola, tampoco a esos coches.",
           "audio": "Encendido mientras se habla por el videoportero. Encenderlo cuenta como atender, y mientras está encendido (y el minuto siguiente) una cara no empieza otra visita.",
           "banner": "El `input_text` donde se escribe cómo terminó la visita («Llamada ya atendida», «Puerta abierta automáticamente»). Se borra a los 3 minutos.",
           "al_timbre": "Se lanzan con cada pulsación del timbre, por ejemplo para guardar una foto."
@@ -102,7 +102,7 @@
           "silenciar": "Se lanza al empezar la visita, salvo que alguien esté hablando por el videoportero: así no se corta una conversación.",
           "abrir_boton": "Lo que se enciende al pulsar ABRIR en un aviso del móvil. Abre siempre, también desde avisos de visitas antiguas.",
           "abrir_automatica": "Lo que se enciende para que la puerta se abra sola, cuando el interruptor de apertura automática está encendido.",
-          "apertura_automatica": "Encendido, la puerta se abre sola una vez por visita con el timbre, una cara conocida o un coche con «abrir» en Matrículas, si está cerrada y nadie ha atendido aún. Apagado, nunca se abre sola, tampoco a esos coches.",
+          "apertura_automatica": "Encendido, la puerta se abre sola una vez por visita con el timbre, una cara conocida o un coche con «avisar» y «abrir» en Matrículas, si está cerrada y nadie ha atendido aún. Apagado, nunca se abre sola, tampoco a esos coches.",
           "audio": "Encendido mientras se habla por el videoportero. Encenderlo cuenta como atender, y mientras está encendido (y el minuto siguiente) una cara no empieza otra visita.",
           "banner": "El `input_text` donde se escribe cómo terminó la visita («Llamada ya atendida», «Puerta abierta automáticamente»). Se borra a los 3 minutos.",
           "al_timbre": "Se lanzan con cada pulsación del timbre, por ejemplo para guardar una foto."
@@ -260,6 +260,14 @@
     "sin_script": {
       "title": "{dispositivo}: no existe el script {detalle}",
       "description": "Este dispositivo del hogar no hará nada al empezar la visita. Crea el script o edita el dispositivo en la integración."
+    },
+    "falta_entidad": {
+      "title": "{dispositivo}: no se encuentra {detalle}",
+      "description": "{detalle} está puesto en las opciones de Videoportero, pero no existe o está desactivado, así que lo que depende de él (el timbre, la puerta, los avisos o un script) no funciona. Recupéralo o elige otro en Configurar."
+    },
+    "sin_mqtt": {
+      "title": "{dispositivo}: sin MQTT no llegan las caras",
+      "description": "MQTT no estaba disponible al cargar Videoportero y las caras de Frigate no llegan. El timbre y las matrículas sí. Se reintenta cada media hora; para hacerlo ya, recarga la integración."
     }
   }
 }

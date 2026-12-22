@@ -650,6 +650,30 @@ def test_clip_y_camaras():
     comprobar(ll[1].datos["data"]["actions"] == uris, "sin ABRIR, los otros dos")
 
 
+def test_quitado_no_reaparece():
+    print("\n[CAMBIO] Un aviso quitado no vuelve por una novedad muda")
+    def con_quitado(**kw):
+        m = motor(**kw)
+        tag = aviso(m.procesar(Cara(t(0), "Ana", 0.99, "c1"))).tag
+        m.procesar(AvisoQuitado(t(3), "ana", tag))
+        return m
+
+    m = con_quitado()
+    a = aviso(m.procesar(Matricula(t(6), placa())))
+    comprobar("ana" not in a.destinatarios and "luis" in a.destinatarios, f"una novedad muda no se lo devuelve ({a.destinatarios})")
+    a = aviso(m.procesar(Atendido(t(9), "luis", POR_APP)))
+    comprobar("ana" not in a.destinatarios and "tableta" in a.destinatarios, f"ni el cierre al atender otro ({a.destinatarios})")
+    m = con_quitado()
+    comprobar("ana" in aviso(m.procesar(Timbre(t(4)))).destinatarios, "un timbre sí")
+    comprobar("ana" in aviso(m.procesar(Atendido(t(9), "luis", POR_APP))).destinatarios, "y desde ahí vuelve a tener las novedades")
+    m = motor()
+    tag = aviso(m.procesar(Cara(t(0), "Ana", 0.99, "c1"))).tag
+    m.procesar(AvisoQuitado(t(3), "ana", tag))
+    m.apertura_automatica = True
+    d = m.procesar(Matricula(t(6), placa(abrir=True)))
+    comprobar(de(AbrirPuerta, d) and "ana" in aviso(d).destinatarios, "que la puerta se abre sola, también")
+
+
 def test_traduccion_aviso_quitado():
     print("\nTraducción: el aviso ya no está en el móvil")
     comprobar(tr.aviso_deslizado(E, t(0), {"device_id": "app-ana", "tag": "visita-1"}, None) == [AvisoQuitado(t(0), "ana", "visita-1")],

@@ -639,12 +639,17 @@ class Motor:
             if suena:
                 v.ultimo_sonido = ev.hora
             quien = self.dispositivos.get(v.dispositivo_atendio) if v.dispositivo_atendio else None
+            # Donde ya han quitado el aviso, las novedades mudas y el cierre no
+            # se mandan: reaparecería, y sonando (DECISIONES §4, cambio 10). Un
+            # timbre sí, y también que la puerta se abre sola.
+            vuelve = isinstance(ev, Timbre) or v.como == POR_AUTOMATICA
             destinatarios = tuple(
                 d.id
                 for d in self.dispositivos.values()
                 if d.recibe_avisos
                 and d.id != v.dispositivo_atendio
                 and (d.aviso_cierre or not v.atendida)
+                and (vuelve or d.id not in v.quitados)
             )
             v.ultimo_aviso = Avisar(
                 tag=v.tag,

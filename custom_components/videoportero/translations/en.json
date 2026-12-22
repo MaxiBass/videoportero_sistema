@@ -45,7 +45,7 @@
           "silenciar": "Se lanza al empezar la visita, salvo que alguien esté hablando por el videoportero: así no se corta una conversación.",
           "abrir_boton": "What is turned on when ABRIR is pressed in a phone notification. It always opens, also from notifications of old visits.",
           "abrir_automatica": "What is turned on to open the door by itself, when the automatic opening switch is on.",
-          "apertura_automatica": "When on, the door opens by itself once per visit on the doorbell, a known face or a car with «abrir» in Matrículas, if it is closed and nobody has answered yet. When off, it never opens by itself, not even for those cars.",
+          "apertura_automatica": "When on, the door opens by itself once per visit on the doorbell, a known face or a car with «avisar» and «abrir» in Matrículas, if it is closed and nobody has answered yet. When off, it never opens by itself, not even for those cars.",
           "audio": "On while someone talks through the doorbell. Turning it on counts as answering, and while it is on (and the minute after) a face does not start another visit.",
           "banner": "The `input_text` where how the visit ended is written («Llamada ya atendida», «Puerta abierta automáticamente»). It is cleared after 3 minutes.",
           "al_timbre": "Run on every doorbell press, for example to save a picture."
@@ -102,7 +102,7 @@
           "silenciar": "Se lanza al empezar la visita, salvo que alguien esté hablando por el videoportero: así no se corta una conversación.",
           "abrir_boton": "What is turned on when ABRIR is pressed in a phone notification. It always opens, also from notifications of old visits.",
           "abrir_automatica": "What is turned on to open the door by itself, when the automatic opening switch is on.",
-          "apertura_automatica": "When on, the door opens by itself once per visit on the doorbell, a known face or a car with «abrir» in Matrículas, if it is closed and nobody has answered yet. When off, it never opens by itself, not even for those cars.",
+          "apertura_automatica": "When on, the door opens by itself once per visit on the doorbell, a known face or a car with «avisar» and «abrir» in Matrículas, if it is closed and nobody has answered yet. When off, it never opens by itself, not even for those cars.",
           "audio": "On while someone talks through the doorbell. Turning it on counts as answering, and while it is on (and the minute after) a face does not start another visit.",
           "banner": "The `input_text` where how the visit ended is written («Llamada ya atendida», «Puerta abierta automáticamente»). It is cleared after 3 minutes.",
           "al_timbre": "Run on every doorbell press, for example to save a picture."
@@ -260,6 +260,14 @@
     "sin_script": {
       "title": "{dispositivo}: script {detalle} does not exist",
       "description": "This home device will do nothing when a visit starts. Create the script or edit the device."
+    },
+    "falta_entidad": {
+      "title": "{dispositivo}: {detalle} not found",
+      "description": "{detalle} is set in the Videoportero options but does not exist or is disabled, so whatever depends on it (doorbell, door, notifications or a script) does not work. Restore it, or pick another one in Configure."
+    },
+    "sin_mqtt": {
+      "title": "{dispositivo}: no MQTT, no faces",
+      "description": "MQTT was not available when Videoportero loaded, so Frigate faces do not arrive. The doorbell and number plates still work. It retries every half hour; to do it now, reload the integration."
     }
   }
 }

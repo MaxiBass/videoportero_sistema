@@ -53,7 +53,7 @@ Así se puede comparar el motor con la automatización real sobre los mismos
 eventos (§8), y la parte de HA queda fina: suscribirse, llamar al motor y
 hacer las llamadas.
 
-## 4. Mismas reglas, y nueve cambios aprobados
+## 4. Mismas reglas, y diez cambios aprobados
 
 Las reglas se portan una a una y los campos de `Visita` se llaman como las
 variables de la automatización. Resumen:
@@ -218,6 +218,11 @@ integración mandando):
      retira una automatización).
    - Quien contesta no los tiene: su aviso se retira (cambio 3). Quien abre
      con ABRIR, sí, en su confirmación (cambio 6).
+10. **Un aviso quitado no vuelve por una novedad muda** (v0.8.0; defecto de la
+   auditoría del 22/12/2026, que Maxi mandó arreglar). El cambio 9 ya lo
+   evitaba al cerrar sin respuesta; ahora tampoco lo devuelven una cara, una
+   matrícula ni el cierre de una visita atendida. Un timbre sí lo devuelve, y
+   también el aviso de que la puerta se ha abierto sola.
 
 Saber quién pulsó ABRIR es posible porque el evento del botón trae el
 `device_id` de la app y el usuario en el contexto (comprobado con los eventos
@@ -618,3 +623,21 @@ matrículas y, en cada campo de la segunda, qué hace (sobre todo el
 interruptor de apertura automática: abre con timbre, cara conocida o coche
 con «abrir», y apagado no abre nunca sola). El README tiene una sección con
 el recorrido de cada evento.
+
+## Los demás defectos de la auditoría (v0.8.0, 22/12/2026)
+
+- **Reparaciones vigila lo de las opciones.** Solo miraba los móviles y los
+  dispositivos del hogar: si el timbre, la puerta o un script desaparecían,
+  nadie se enteraba. No se mira hasta que HA termina de arrancar. El aviso
+  lleva la entidad en su identificador: antes, de dos scripts que faltaran en
+  un dispositivo solo salía uno.
+- **MQTT que no está listo al cargar** ya no deja sin caras hasta recargar: se
+  reintenta con la revisión de cada media hora, y mientras hay un aviso.
+- **Cambiar las opciones relee lo que se ha cambiado** (puerta, apertura
+  automática y audio). Quitar el interruptor de apertura automática estando
+  encendido no la apagaba hasta recargar, y el siguiente timbre abría.
+- **El sensor de la visita pasa directo de `en_curso` a `atendida`.** Hacía un
+  paso de 1 o 2 ms por `sin_visita` con los atributos de la visita anterior.
+- Los textos dicen que un coche necesita «avisar» además de «abrir».
+- Se dejan como están, por decisión de Maxi, que ABRIR no mire si la puerta ya
+  está abierta y que «He abierto la puerta» se diga al mandar la orden.

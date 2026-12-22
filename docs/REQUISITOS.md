@@ -91,7 +91,8 @@ no hace nada en la visita.
 
 Si falta o se desactiva algo de lo de arriba, sale un aviso en Ajustes →
 Reparaciones con el dispositivo y lo que falta, y se quita solo al
-arreglarlo. El formulario de cada móvil dice qué ha encontrado.
+arreglarlo. Desde la v0.8.0 también vigila el timbre, la puerta y todo lo
+elegido en las dos pantallas de Configurar, y avisa si MQTT no estaba listo. El formulario de cada móvil dice qué ha encontrado.
 
 ## Si la integración no funciona
 

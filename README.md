@@ -34,8 +34,8 @@ llega solo, sin configurar nada más que los campos del formulario:
 **Apertura automática.** Con el «Interruptor de apertura automática»
 encendido, la integración enciende lo de «Abrir en la apertura automática»
 una vez por visita, con la puerta cerrada y sin que nadie haya atendido aún,
-si llama el timbre, aparece una cara conocida o llega un coche con «abrir» en
-Matrículas. Con el interruptor apagado no se abre sola nunca, tampoco a esos
+si llama el timbre, aparece una cara conocida o llega un coche con «avisar» y
+«abrir» en Matrículas (sin «avisar» no empieza la visita, así que no abre). Con el interruptor apagado no se abre sola nunca, tampoco a esos
 coches. Matrículas solo lee la placa y dice de quién es y si puede abrir: no
 abre nada por su cuenta.
 

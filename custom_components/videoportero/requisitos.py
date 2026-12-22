@@ -11,11 +11,37 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.core import CoreState, HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er, issue_registry as ir
 
 from .configuracion import AppHA, app_ha, visibilidad
-from .const import CONF_APARATO, CONF_PANEL, CONF_SCRIPTS_INICIO, DOMAIN, SUB_MOVIL
+from .const import (
+    CONF_ABRIR_AUTOMATICA,
+    CONF_ABRIR_BOTON,
+    CONF_AL_EMPEZAR,
+    CONF_AL_TIMBRE,
+    CONF_APARATO,
+    CONF_APERTURA_AUTOMATICA,
+    CONF_AUDIO,
+    CONF_BANNER,
+    CONF_CAMARA,
+    CONF_MARCA_AUDIO,
+    CONF_PANEL,
+    CONF_PERSONAS,
+    CONF_PUERTA,
+    CONF_SCRIPTS_INICIO,
+    CONF_SILENCIAR,
+    CONF_TIMBRE,
+    DOMAIN,
+    SUB_MOVIL,
+)
+
+# Las entidades y scripts de las dos pantallas de opciones.
+OPCIONES = (
+    CONF_TIMBRE, CONF_PUERTA, CONF_CAMARA, CONF_PERSONAS, CONF_ABRIR_BOTON, CONF_ABRIR_AUTOMATICA,
+    CONF_APERTURA_AUTOMATICA, CONF_AUDIO, CONF_MARCA_AUDIO, CONF_BANNER, CONF_AL_EMPEZAR, CONF_SILENCIAR,
+    CONF_AL_TIMBRE,
+)
 
 
 @dataclass(frozen=True)
@@ -49,8 +75,28 @@ def encontrado(hass: HomeAssistant, app: AppHA | None, panel: str | None) -> str
     return "; ".join(partes)
 
 
-def problemas(hass: HomeAssistant, entrada: ConfigEntry) -> list[Problema]:
-    res: list[Problema] = []
+def _de_la_casa(hass: HomeAssistant, entrada: ConfigEntry) -> list[Problema]:
+    """El timbre, la puerta y lo demás de las opciones que ya no existe.
+
+    Mientras HA arranca no se mira: lo que no está en el registro de
+    entidades puede no haber cargado todavía."""
+    if hass.state is not CoreState.running:
+        return []
+    puestas: list[str] = []
+    for clave in OPCIONES:
+        valor = entrada.options.get(clave) or []
+        puestas += [valor] if isinstance(valor, str) else valor
+    return [
+        Problema(entrada.entry_id, "falta_entidad", entrada.title, entidad)
+        for entidad in dict.fromkeys(puestas)
+        if not _existe(hass, entidad)
+    ]
+
+
+def problemas(hass: HomeAssistant, entrada: ConfigEntry, sin_mqtt: bool = False) -> list[Problema]:
+    res = _de_la_casa(hass, entrada)
+    if sin_mqtt:
+        res.append(Problema(entrada.entry_id, "sin_mqtt", entrada.title))
     for sub in entrada.subentries.values():
         d = sub.data
         nombre = sub.title
@@ -77,12 +123,13 @@ def problemas(hass: HomeAssistant, entrada: ConfigEntry) -> list[Problema]:
 
 
 @callback
-def revisar_requisitos(hass: HomeAssistant, entrada: ConfigEntry) -> list[Problema]:
+def revisar_requisitos(hass: HomeAssistant, entrada: ConfigEntry, sin_mqtt: bool = False) -> list[Problema]:
     """Crea un aviso por cada problema y quita los que ya no lo son."""
-    actuales = problemas(hass, entrada)
+    actuales = problemas(hass, entrada, sin_mqtt)
     ids = set()
     for p in actuales:
-        issue_id = f"{p.subentrada}_{p.clave}"
+        # Con el detalle: a un dispositivo le pueden faltar dos scripts.
+        issue_id = "_".join(x for x in (p.subentrada, p.detalle, p.clave) if x)
         ids.add(issue_id)
         ir.async_create_issue(
             hass,

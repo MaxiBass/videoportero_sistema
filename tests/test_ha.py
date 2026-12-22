@@ -208,6 +208,44 @@ async def recorrido(directorio: Path) -> None:
         avisos = {i for (d, i) in ir.async_get(hass).issues if d == "videoportero"}
         comprobar(any(i.endswith("_sin_servicio_avisos") for i in avisos), f"avisa de que falta el servicio de avisos ({sorted(avisos)})")
         comprobar(any(i.endswith("_sin_browsermod") for i in avisos), "y de que falta el sensor de BrowserMod de Luis")
+        comprobar(any("script.zoom_falta_entidad" in i for i in avisos) and any("script.foto_falta_entidad" in i for i in avisos)
+                  and not any("binary_sensor.timbre" in i for i in avisos),
+                  "y de cada script de las opciones que no existe, pero no del timbre, que está")
+        timbre = hass.states.get("binary_sensor.timbre")
+        hass.states.async_remove("binary_sensor.timbre")
+        sistema._al_revisar_requisitos(None)
+        avisos = {i for (d, i) in ir.async_get(hass).issues if d == "videoportero"}
+        comprobar(any("binary_sensor.timbre_falta_entidad" in i for i in avisos), "si desaparece el timbre, avisa")
+        hass.set_state(CoreState.starting)
+        sistema._revisar()
+        comprobar(not any(i.endswith("_falta_entidad") for (_, i) in ir.async_get(hass).issues), "mientras HA arranca, no")
+        hass.set_state(CoreState.running)
+        hass.states.async_set("binary_sensor.timbre", timbre.state)
+
+        # MQTT no estaba al cargar: aviso, y se reintenta
+        from homeassistant.components import mqtt as _mqtt
+
+        await asyncio.sleep(0)
+        await hass.async_block_till_done(wait_background_tasks=True)
+        comprobar(any(i.endswith("_sin_mqtt") for (_, i) in ir.async_get(hass).issues), "sin MQTT, avisa de que no llegan las caras")
+        originales = (_mqtt.async_wait_for_mqtt_client, _mqtt.async_subscribe)
+        temas: list[str] = []
+
+        async def _listo(_hass):
+            return True
+
+        async def _apuntar(_hass, tema, _cb):
+            temas.append(tema)
+            return lambda: temas.remove(tema)
+
+        _mqtt.async_wait_for_mqtt_client, _mqtt.async_subscribe = _listo, _apuntar
+        sistema._al_revisar_requisitos(None)
+        await hass.async_block_till_done(wait_background_tasks=True)
+        sistema._al_revisar_requisitos(None)
+        await hass.async_block_till_done(wait_background_tasks=True)
+        _mqtt.async_wait_for_mqtt_client, _mqtt.async_subscribe = originales
+        comprobar(len(temas) == 1 and not any(i.endswith("_sin_mqtt") for (_, i) in ir.async_get(hass).issues),
+                  f"cuando MQTT está, se suscribe una vez y el aviso se va ({temas})")
         llamadas_hechas: list[tuple[str, str, dict]] = []
 
         async def capturar(call):
@@ -292,6 +330,9 @@ async def recorrido(directorio: Path) -> None:
         await hass.async_block_till_done()
         comprobar(sistema.motor.visita.quitados == {ana_id, luis_id},
                   "sabe que el aviso ya no está: retirado por otra automatización o deslizado en el móvil")
+        # A Ana le llega otro aviso y vuelve a tenerlo: donde ya no está, el
+        # cierre no se manda (test_motor.py, test_quitado_no_reaparece).
+        sistema.motor.visita.quitados.discard(ana_id)
         llamadas_hechas.clear()
         hass.states.async_set(vis, "visible")
         await hass.async_block_till_done()
@@ -591,6 +632,39 @@ async def recorrido(directorio: Path) -> None:
         comprobar(len(vivas) == 1, f"dos cambios de opciones a la vez dejan una sola suscripción ({len(vivas)})")
         del sistema._suscribir
         await sistema.cambiar_configuracion()
+
+        # Quitar en las opciones la apertura automática encendida la apaga ya.
+        opciones = {**entrada.options, "apertura_automatica": "input_boolean.auto"}
+        hass.config_entries.async_update_entry(entrada, options=opciones)
+        await hass.async_block_till_done()
+        hass.states.async_set("input_boolean.auto", "on")
+        await hass.async_block_till_done()
+        comprobar(sistema.motor.apertura_automatica is True, "(apertura automática encendida)")
+        hass.config_entries.async_update_entry(
+            entrada, options={k: v for k, v in opciones.items() if k != "apertura_automatica"} | {"puerta": "binary_sensor.otra"})
+        await hass.async_block_till_done()
+        comprobar(sistema.motor.apertura_automatica is False, "quitar el interruptor de las opciones la apaga sin recargar")
+        comprobar(sistema.motor.puerta_abierta is None, "y una puerta nueva se lee en el momento")
+        hass.config_entries.async_update_entry(entrada, options=opciones)
+        await hass.async_block_till_done()
+        comprobar(sistema.motor.apertura_automatica is True and sistema.motor.puerta_abierta is False, "al volver a ponerlos, también")
+        hass.states.async_set("input_boolean.auto", "off")
+        await hass.async_block_till_done()
+
+        # Al atender, el sensor pasa directo de «en curso» a «atendida».
+        pasos: list[str] = []
+        dejar = hass.bus.async_listen("state_changed", lambda ev: pasos.append(ev.data["new_state"].state)
+                                      if ev.data["entity_id"] == "sensor.videoportero_visita" and ev.data["new_state"] else None)
+        hass.states.async_set("binary_sensor.timbre", "on")
+        await hass.async_block_till_done()
+        hass.states.async_set("input_boolean.audio", "on")
+        await hass.async_block_till_done()
+        dejar()
+        comprobar("en_curso" in pasos and "atendida" in pasos and "sin_visita" not in pasos[pasos.index("en_curso"):],
+                  f"el sensor no pasa por «sin visita» al atender ({pasos})")
+        hass.states.async_set("binary_sensor.timbre", "off")
+        hass.states.async_set("input_boolean.audio", "off")
+        await hass.async_block_till_done()
 
         # Dahua se reconecta: `unavailable → off` no es cerrarse la puerta.
         sistema.motor.puerta_cambio = None
